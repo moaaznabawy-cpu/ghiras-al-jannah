@@ -61,7 +61,7 @@ a.dl{color:var(--gold)}
 const KEY='ghiras_preview_v1';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=s=>document.querySelector(s);
-const def={theme:'day',fs:30,role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
+const def={city:'cairo',theme:'day',fs:30,role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
  track:{ayahs:1,streak:1,review:1,test:1},mem:{},rev:{},days:{},bm:[],stop:null,sup:null,log:[],adh:{},conf:{}};
 let S;try{S=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'));S.track=Object.assign({},def.track,S.track)}catch(e){S=JSON.parse(JSON.stringify(def))}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -90,6 +90,126 @@ let tab='home',sub=null,sheet=null,sel=null,page=1,tabAdh=null,test={show:false}
 const ico={home:'⌂',q:'ق',ad:'☀',nw:'✦',mem:'◆'};
 function topbar(t,sub2,right){return `<div class="top"><div><h1>${t}</h1>${sub2?`<p>${sub2}</p>`:''}</div><div class="row">${right||''}<div class="ib" data-a="settings">⚙</div></div></div>`}
 function tabs(){const T=[['home','الرئيسية'],['q','القرآن'],['ad','الأذكار'],['nw','الأربعون'],['mem','الحفظ']];return `<div class="tabs">${T.map(([k,n])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ico[k]}</i>${n}</div>`).join('')}</div>`}
+/* ===== Prayer times + qibla (on-device, Egyptian General Authority of Survey) ===== */
+const PCITIES=[
+ ['cairo','القاهرة',30.0444,31.2357],['giza','الجيزة',30.0131,31.2089],['alex','الإسكندرية',31.2001,29.9187],
+ ['dakahlia','المنصورة',31.0409,31.3785],['sharqia','الزقازيق',30.5877,31.5020],['qalyubia','بنها',30.4667,31.1833],
+ ['kafrelsheikh','كفر الشيخ',31.1107,30.9388],['gharbia','طنطا',30.7865,31.0004],['menoufia','شبين الكوم',30.5543,31.0091],
+ ['beheira','دمنهور',31.0341,30.4682],['damietta','دمياط',31.4165,31.8133],['ismailia','الإسماعيلية',30.6043,32.2715],
+ ['portsaid','بورسعيد',31.2653,32.3019],['suez','السويس',29.9668,32.5498],['northsinai','العريش',31.1316,33.7984],
+ ['southsinai','الطور',28.2417,33.6222],['fayoum','الفيوم',29.3084,30.8428],['benisuef','بني سويف',29.0661,31.0994],
+ ['minya','المنيا',28.1099,30.7503],['asyut','أسيوط',27.1809,31.1837],['sohag','سوهاج',26.5591,31.6957],
+ ['qena','قنا',26.1551,32.7160],['luxor','الأقصر',25.6872,32.6396],['aswan','أسوان',24.0889,32.8998],
+ ['redsea','الغردقة',27.2579,33.8116],['newvalley','الخارجة',25.4390,30.5586],['matrouh','مرسى مطروح',31.3543,27.2373]
+];
+const _d2r=d=>d*Math.PI/180,_r2d=r=>r*180/Math.PI;
+const _sin=d=>Math.sin(_d2r(d)),_cos=d=>Math.cos(_d2r(d));
+const _asin=x=>_r2d(Math.asin(x)),_acos=x=>_r2d(Math.acos(x));
+const _atan2=(y,x)=>_r2d(Math.atan2(y,x));
+const _fa=a=>((a%360)+360)%360,_fh=a=>((a%24)+24)%24;
+function _julian(y,m,d){if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);
+ return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function _sunPos(jd){const D=jd-2451545.0;
+ const g=_fa(357.529+0.98560028*D),q=_fa(280.459+0.98564736*D);
+ const L=_fa(q+1.915*_sin(g)+0.020*_sin(2*g)),e=23.439-0.00000036*D;
+ const decl=_asin(_sin(e)*_sin(L));
+ const RA=_fh(_atan2(_cos(e)*_sin(L),_cos(L))/15);
+ return {decl:decl,eqt:q/15-RA}}
+function _sunAngleTime(angle,jd,lat,noon,ccw){
+ const decl=_sunPos(jd).decl;
+ const t=1/15*_acos((-_sin(angle)-_sin(decl)*_sin(lat))/(_cos(decl)*_cos(lat)));
+ return noon+(ccw?-t:t)}
+function ptimes(date,lat,lon,tz){
+ const jd=_julian(date.getFullYear(),date.getMonth()+1,date.getDate())+0.5;
+ const noon=_fh(12-_sunPos(jd).eqt);
+ const asrAngle=-_r2d(Math.atan(1/(1+Math.tan(Math.abs(_d2r(lat-_sunPos(jd).decl))))));
+ const t={fajr:_sunAngleTime(19.5,jd,lat,noon,true),sunrise:_sunAngleTime(0.833,jd,lat,noon,true),
+  dhuhr:noon,asr:_sunAngleTime(asrAngle,jd,lat,noon,false),
+  maghrib:_sunAngleTime(0.833,jd,lat,noon,false),isha:_sunAngleTime(17.5,jd,lat,noon,false)};
+ const shift=tz-lon/15;const o={};
+ for(const k in t)o[k]=_fh(t[k]+shift);
+ return o}
+function pstr(h){const m=Math.round(_fh(h)*60);const hh=Math.floor(m/60)%24,mm=m%60;return pad(hh)+':'+pad(mm)}
+function qibla(lat,lon){
+ const K=[21.4225,39.8262];
+ const dL=_d2r(K[1]-lon);
+ const y=Math.sin(dL),x=_cos(lat)*Math.tan(_d2r(K[0]))-_sin(lat)*Math.cos(dL);
+ return Math.round(_fa(_atan2(y,x)))}
+function cityOf(id){return PCITIES.find(c=>c[0]===id)||PCITIES[0]}
+function dayTimes(cityId,date){
+ const c=cityOf(cityId);const d=date||new Date();
+ const tz=cairoOff(d);
+ const t=ptimes(d,c[2],c[3],tz);
+ return {city:c,t:t,list:[['fajr','الفجر',t.fajr],['sunrise','الشروق',t.sunrise],['dhuhr','الظهر',t.dhuhr],
+  ['asr','العصر',t.asr],['maghrib','المغرب',t.maghrib],['isha','العشاء',t.isha]]}}
+function nextPrayer(cityId,date){
+ const dt=date||new Date();const D=dayTimes(cityId,dt);
+ const nowH=nowHoursCairo(dt);
+ const order=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+ for(const [k,n] of order){if(D.t[k]>nowH)return {name:n,key:k,h:D.t[k],left:D.t[k]-nowH}}
+ const tm=dayTimes(cityId,new Date(dt.getTime()+864e5));
+ return {name:'الفجر',key:'fajr',h:tm.t.fajr,left:(24-nowH)+tm.t.fajr,tomorrow:true}}
+function leftStr(h){const m=Math.max(0,Math.round(h*60));const hh=Math.floor(m/60),mm=m%60;
+ return (hh?hh+' س ':'')+(mm?mm+' د':'')||'الآن'}
+/* Egypt wall-clock offset (handles DST) for any date, independent of the device timezone */
+function cairoOff(d){
+ try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d);
+  const g=t=>+p.find(x=>x.type===t).value;
+  const wall=Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'));
+  const utc=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes());
+  let diff=(wall-utc)/36e5;
+  while(diff>14)diff-=24; while(diff<-12)diff+=24;
+  return diff;
+ }catch(e){return -d.getTimezoneOffset()/60}}
+function nowHoursCairo(d){const x=d||new Date();const off=cairoOff(x);
+ return ((x.getUTCHours()+x.getUTCMinutes()/60+x.getUTCSeconds()/3600+off)%24+24)%24}
+
+/* ===== prayer UI ===== */
+function prayerCardInner(){const np=nextPrayer(S.city),c=cityOf(S.city);
+ return `<div><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div><div style="font-size:18px;margin-top:2px">${AD(pstr(np.h))} <span class="mut">بعد ${AD(leftStr(np.left))}</span></div><div class="mut" style="margin-top:2px">${c[1]} · محسوبة على الجهاز</div></div><button class="btn2 sm" data-a="psheet">المواقيت</button>`}
+function prayerSheet(){
+ const D=dayTimes(S.city),c=cityOf(S.city),np=nextPrayer(S.city),qb=qibla(c[2],c[3]);
+ const rows=D.list.map(([k,n,h])=>{
+  const on=(!np.tomorrow&&k===np.key)?' style="color:var(--gold);font-weight:600"':'';
+  return `<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line)"><span${on}>${n}</span><span${on}>${AD(pstr(h))}</span></div>`}).join('');
+ return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:88%">
+  <div class="lab">مواقيت الصلاة</div>
+  <div class="row sp" style="margin:8px 0"><span class="mut">المدينة</span>
+   <select class="inp" data-a="pcity" style="max-width:190px">${PCITIES.map(x=>`<option value="${x[0]}" ${x[0]===S.city?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+  <div class="card" style="margin-top:4px">${rows}</div>
+  <div class="mut" style="margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--ink)">طريقة الحساب: الهيئة المصرية العامة للمساحة — الفجر ١٩٫٥ درجة، العشاء ١٧٫٥ درجة، العصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة، وبتوقيت القاهرة. راجع توقيت مسجدك.</div>
+  <div class="lab" style="margin-top:14px">القبلة</div>
+  <div class="mut">${AD(qb)} درجة عن الشمال من ${c[1]}</div>
+  <div style="position:relative;width:170px;height:170px;margin:10px auto 4px">
+   <div style="position:absolute;inset:0;border-radius:50%;border:2px solid var(--line);background:var(--card)"></div>
+   <div style="position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mut)">ش</div>
+   <div style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mut)">ج</div>
+   <div id="qn" style="position:absolute;inset:0;transform:rotate(${qb}deg)">
+    <div style="position:absolute;left:50%;top:50%;width:4px;height:66px;margin-left:-2px;margin-top:-66px;background:linear-gradient(180deg,var(--gold) 0%,var(--gold) 50%,var(--line) 50%,var(--line) 100%);border-radius:2px"></div>
+   </div>
+  </div>
+  <div id="qtxt" class="mut" style="text-align:center">السهم بيشاور على القبلة بالنسبة للشمال. لو حابب البوصلة الحية اضغط الزرار.</div>
+  <div class="row" style="margin-top:8px;gap:8px"><button class="btn2 sm" data-a="compass">شغّل البوصلة</button><button class="btn2 sm" data-a="closesheet">إغلاق</button></div>
+ </div>`}
+function compassStart(){
+ const upd=e=>{let h=null;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;
+  const n=document.getElementById('qn');const c=cityOf(S.city);
+  if(n)n.style.transform='rotate('+(qibla(c[2],c[3])-h)+'deg)';
+  const t=document.getElementById('qtxt');if(t)t.textContent='البوصلة شغالة — لف الموبايل لحد ما السهم يطلع لفوق'};
+ const on=()=>{window.addEventListener('deviceorientationabsolute',upd,true);window.addEventListener('deviceorientation',upd,true);toast('البوصلة شغالة')};
+ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+  DeviceOrientationEvent.requestPermission().then(r=>{r==='granted'?on():toast('الإذن مرفوض، الاتجاه معروض بالنسبة للشمال')}).catch(()=>toast('البوصلة مش متاحة'))}
+ else if(window.DeviceOrientationEvent){on()}
+ else{toast('مفيش حساس بوصلة في الجهاز')}}
+function refreshPrayerCard(){const el=document.getElementById('pcard');if(!el)return;
+ if(el.contains(document.activeElement))return;
+ const b=document.querySelector('.body');const sc=b?b.scrollTop:0;
+ el.innerHTML=prayerCardInner();if(b)b.scrollTop=sc}
+setInterval(refreshPrayerCard,30000);
+
 /* HOME */
 function home(){
  const t=nextTarget(),st=streak(),w=last7(),dd=day(),due=dueList().length;
@@ -97,6 +217,7 @@ function home(){
  const ts=t?`${NS[t.s-1]} · الآيات ${t.a.map(AD).join('، ')}`:'لا يوجد هدف حفظ حالي';
  return topbar('السلام عليكم','<span class="wm">غراس الجنة</span>')+`<div class="body">
  <div class="hero"><div style="font-size:12px;color:#e8cd85">هدف الحفظ اليوم</div><div style="font-size:18px;margin:8px 0 12px;line-height:1.7">${ts}</div><button class="btn" data-a="tab" data-v="mem">افتح الحفظ</button></div>
+ <div class="card row sp" id="pcard">${prayerCardInner()}</div>
  <div class="card row sp"><div><div class="lab">${win==='am'?'أذكار الصباح · الآن':win==='pm'?'أذكار المساء · الآن':'الأذكار'}</div><div class="mut">الصباح ٦:٠٠ – ١١:٠٠ ص · المساء ٥:٠٠ – ١١:٠٠ م (تقريبي)</div></div><button class="btn2 sm" data-a="tab" data-v="ad">افتح</button></div>
  <div class="card"><div class="row sp"><div><div class="lab">ورد القرآن اليوم</div><div>صفحة ${AD(S.wirdPage)} من ${AD(604)}</div></div><button class="btn2 sm" data-a="wird">اقرأ</button></div></div>
  ${S.stop?`<div class="card row sp"><div><div class="lab">أكمل من حيث توقفت</div><div>${NS[S.stop.s-1]} · الآية ${AD(S.stop.a)}</div></div><button class="btn2 sm" data-a="resume">متابعة</button></div>`:''}
@@ -192,16 +313,17 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
  <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
- <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. إشعارات الدفع والقيام وأوقات الصلاة مؤجلة.</div>
+ <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. أوقات الصلاة محسوبة على الجهاز بطريقة الهيئة المصرية العامة للمساحة، لكن تنبيه الأذان غير مبني بعد: يحتاج خدمة إشعارات وصوت أذان مرخّص، ومش هيعمل والتطبيق مقفول.</div>
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 /* render */
 const BANNER='<div style="flex:0 0 auto;background:#7a1f1f;color:#fff6e6;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;line-height:1.5">مسودة غير مراجعة — للنظر فقط، والمحتوى الديني لم يُراجع بعد</div>';
 function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';root.className=cls;document.body.className=cls;
  let h=BANNER+(tab==='home'?home():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem());
- if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();
+ if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);
  const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
- const fs=$('select[data-a=freeS]');if(fs)fs.onchange=e=>{S.freeS=+e.target.value;save();render()};}
+ const fs=$('select[data-a=freeS]');if(fs)fs.onchange=e=>{S.freeS=+e.target.value;save();render()};
+  const pc=$('select[data-a=pcity]');if(pc)pc.onchange=e=>{S.city=e.target.value;save();render()};}
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type||'text/plain'}));a.download=name;a.click()}
 const FF='"Trebuchet MS",Calibri,"Noto Sans Arabic",system-ui,sans-serif';
 let toastT=null;
@@ -248,7 +370,7 @@ function shareBtns(id){return `<button class="btn2 sm" data-a="sh" data-v="${id}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,s=+el.dataset.s;
  switch(a){
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
- case 'settings':sheet='settings';break;case 'closesheet':sheet=null;sel=null;break;
+ case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
