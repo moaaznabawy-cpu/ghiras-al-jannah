@@ -61,9 +61,9 @@ a.dl{color:var(--gold)}
 const KEY='ghiras_preview_v1';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=s=>document.querySelector(s);
-const def={city:'cairo',theme:'day',fs:30,role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
+const def={city:'cairo',theme:'day',fs:30,ntf:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1,sunrise:0},ntfOn:0,ntfLast:'',role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
  track:{ayahs:1,streak:1,review:1,test:1},mem:{},rev:{},days:{},bm:[],stop:null,sup:null,log:[],adh:{},conf:{}};
-let S;try{S=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'));S.track=Object.assign({},def.track,S.track)}catch(e){S=JSON.parse(JSON.stringify(def))}
+let S;try{S=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||'{}'));S.track=Object.assign({},def.track,S.track);S.ntf=Object.assign({},def.ntf,S.ntf||{})}catch(e){S=JSON.parse(JSON.stringify(def))}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const NS=DATA.names,AY=DATA.aya,PG=DATA.pg,TF=DATA.tf;
 const pad=n=>String(n).padStart(2,'0');
@@ -92,15 +92,48 @@ function topbar(t,sub2,right){return `<div class="top"><div><h1>${t}</h1>${sub2?
 function tabs(){const T=[['home','الرئيسية'],['q','القرآن'],['ad','الأذكار'],['nw','الأربعون'],['mem','الحفظ']];return `<div class="tabs">${T.map(([k,n])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ico[k]}</i>${n}</div>`).join('')}</div>`}
 /* ===== Prayer times + qibla (on-device, Egyptian General Authority of Survey) ===== */
 const PCITIES=[
- ['cairo','القاهرة',30.0444,31.2357],['giza','الجيزة',30.0131,31.2089],['alex','الإسكندرية',31.2001,29.9187],
- ['dakahlia','المنصورة',31.0409,31.3785],['sharqia','الزقازيق',30.5877,31.5020],['qalyubia','بنها',30.4667,31.1833],
- ['kafrelsheikh','كفر الشيخ',31.1107,30.9388],['gharbia','طنطا',30.7865,31.0004],['menoufia','شبين الكوم',30.5543,31.0091],
- ['beheira','دمنهور',31.0341,30.4682],['damietta','دمياط',31.4165,31.8133],['ismailia','الإسماعيلية',30.6043,32.2715],
- ['portsaid','بورسعيد',31.2653,32.3019],['suez','السويس',29.9668,32.5498],['northsinai','العريش',31.1316,33.7984],
- ['southsinai','الطور',28.2417,33.6222],['fayoum','الفيوم',29.3084,30.8428],['benisuef','بني سويف',29.0661,31.0994],
- ['minya','المنيا',28.1099,30.7503],['asyut','أسيوط',27.1809,31.1837],['sohag','سوهاج',26.5591,31.6957],
- ['qena','قنا',26.1551,32.7160],['luxor','الأقصر',25.6872,32.6396],['aswan','أسوان',24.0889,32.8998],
- ['redsea','الغردقة',27.2579,33.8116],['newvalley','الخارجة',25.4390,30.5586],['matrouh','مرسى مطروح',31.3543,27.2373]
+ ['cairo','القاهرة',30.0444,31.2357,'Africa/Cairo','eg'],
+ ['giza','الجيزة',30.0131,31.2089,'Africa/Cairo','eg'],
+ ['alex','الإسكندرية',31.2001,29.9187,'Africa/Cairo','eg'],
+ ['dakahlia','المنصورة',31.0409,31.3785,'Africa/Cairo','eg'],
+ ['sharqia','الزقازيق',30.5877,31.502,'Africa/Cairo','eg'],
+ ['qalyubia','بنها',30.4667,31.1833,'Africa/Cairo','eg'],
+ ['kafrelsheikh','كفر الشيخ',31.1107,30.9388,'Africa/Cairo','eg'],
+ ['gharbia','طنطا',30.7865,31.0004,'Africa/Cairo','eg'],
+ ['menoufia','شبين الكوم',30.5543,31.0091,'Africa/Cairo','eg'],
+ ['beheira','دمنهور',31.0341,30.4682,'Africa/Cairo','eg'],
+ ['damietta','دمياط',31.4165,31.8133,'Africa/Cairo','eg'],
+ ['ismailia','الإسماعيلية',30.6043,32.2715,'Africa/Cairo','eg'],
+ ['portsaid','بورسعيد',31.2653,32.3019,'Africa/Cairo','eg'],
+ ['suez','السويس',29.9668,32.5498,'Africa/Cairo','eg'],
+ ['northsinai','العريش',31.1316,33.7984,'Africa/Cairo','eg'],
+ ['southsinai','الطور',28.2417,33.6222,'Africa/Cairo','eg'],
+ ['fayoum','الفيوم',29.3084,30.8428,'Africa/Cairo','eg'],
+ ['benisuef','بني سويف',29.0661,31.0994,'Africa/Cairo','eg'],
+ ['minya','المنيا',28.1099,30.7503,'Africa/Cairo','eg'],
+ ['asyut','أسيوط',27.1809,31.1837,'Africa/Cairo','eg'],
+ ['sohag','سوهاج',26.5591,31.6957,'Africa/Cairo','eg'],
+ ['qena','قنا',26.1551,32.716,'Africa/Cairo','eg'],
+ ['luxor','الأقصر',25.6872,32.6396,'Africa/Cairo','eg'],
+ ['aswan','أسوان',24.0889,32.8998,'Africa/Cairo','eg'],
+ ['redsea','الغردقة',27.2579,33.8116,'Africa/Cairo','eg'],
+ ['newvalley','الخارجة',25.439,30.5586,'Africa/Cairo','eg'],
+ ['matrouh','مرسى مطروح',31.3543,27.2373,'Africa/Cairo','eg'],
+ ['riyadh','الرياض',24.7136,46.6753,'Asia/Riyadh','umq'],
+ ['jeddah','جدة',21.4858,39.1925,'Asia/Riyadh','umq'],
+ ['makkah','مكة المكرمة',21.3891,39.8579,'Asia/Riyadh','umq'],
+ ['madinah','المدينة المنورة',24.4672,39.6111,'Asia/Riyadh','umq'],
+ ['dammam','الدمام',26.4207,50.0888,'Asia/Riyadh','umq'],
+ ['khobar','الخبر',26.2794,50.208,'Asia/Riyadh','umq'],
+ ['ahsa','الأحساء (الهفوف)',25.3833,49.5872,'Asia/Riyadh','umq'],
+ ['taif','الطائف',21.2703,40.4158,'Asia/Riyadh','umq'],
+ ['abha','أبها',18.2164,42.5053,'Asia/Riyadh','umq'],
+ ['tabuk','تبوك',28.3835,36.5662,'Asia/Riyadh','umq'],
+ ['buraydah','بريدة',26.326,43.975,'Asia/Riyadh','umq'],
+ ['hail','حائل',27.5114,41.7208,'Asia/Riyadh','umq'],
+ ['najran','نجران',17.4917,44.1322,'Asia/Riyadh','umq'],
+ ['jazan','جيزان',16.8892,42.5511,'Asia/Riyadh','umq'],
+ ['yanbu','ينبع',24.0895,38.0618,'Asia/Riyadh','umq']
 ];
 const _d2r=d=>d*Math.PI/180,_r2d=r=>r*180/Math.PI;
 const _sin=d=>Math.sin(_d2r(d)),_cos=d=>Math.cos(_d2r(d));
@@ -119,13 +152,14 @@ function _sunAngleTime(angle,jd,lat,noon,ccw){
  const decl=_sunPos(jd).decl;
  const t=1/15*_acos((-_sin(angle)-_sin(decl)*_sin(lat))/(_cos(decl)*_cos(lat)));
  return noon+(ccw?-t:t)}
-function ptimes(date,lat,lon,tz){
+function ptimes(date,lat,lon,tz,fajrA,ishaA,ishaMin){
  const jd=_julian(date.getFullYear(),date.getMonth()+1,date.getDate())+0.5;
  const noon=_fh(12-_sunPos(jd).eqt);
  const asrAngle=-_r2d(Math.atan(1/(1+Math.tan(Math.abs(_d2r(lat-_sunPos(jd).decl))))));
- const t={fajr:_sunAngleTime(19.5,jd,lat,noon,true),sunrise:_sunAngleTime(0.833,jd,lat,noon,true),
+ const t={fajr:_sunAngleTime(fajrA,jd,lat,noon,true),sunrise:_sunAngleTime(0.833,jd,lat,noon,true),
   dhuhr:noon,asr:_sunAngleTime(asrAngle,jd,lat,noon,false),
-  maghrib:_sunAngleTime(0.833,jd,lat,noon,false),isha:_sunAngleTime(17.5,jd,lat,noon,false)};
+  maghrib:_sunAngleTime(0.833,jd,lat,noon,false)};
+ t.isha=ishaMin?t.maghrib+ishaMin/60:_sunAngleTime(ishaA,jd,lat,noon,false);
  const shift=tz-lon/15;const o={};
  for(const k in t)o[k]=_fh(t[k]+shift);
  return o}
@@ -135,16 +169,19 @@ function qibla(lat,lon){
  const dL=_d2r(K[1]-lon);
  const y=Math.sin(dL),x=_cos(lat)*Math.tan(_d2r(K[0]))-_sin(lat)*Math.cos(dL);
  return Math.round(_fa(_atan2(y,x)))}
+const METHODS={eg:{n:'الهيئة المصرية العامة للمساحة',f:19.5,i:17.5},umq:{n:'أم القرى',f:18.5,im:90}};
 function cityOf(id){return PCITIES.find(c=>c[0]===id)||PCITIES[0]}
+function cityMethod(c){return METHODS[(c&&c[5])||'eg']||METHODS.eg}
+function cityTz(c){return (c&&c[4])||'Africa/Cairo'}
 function dayTimes(cityId,date){
  const c=cityOf(cityId);const d=date||new Date();
- const tz=cairoOff(d);
- const t=ptimes(d,c[2],c[3],tz);
- return {city:c,t:t,list:[['fajr','الفجر',t.fajr],['sunrise','الشروق',t.sunrise],['dhuhr','الظهر',t.dhuhr],
+ const tz=cityTz(c);const M=cityMethod(c);
+ const t=ptimes(d,c[2],c[3],tzOff(tz,d),M.f,M.i,M.im);
+ return {city:c,t:t,tz:tz,m:M,list:[['fajr','الفجر',t.fajr],['sunrise','الشروق',t.sunrise],['dhuhr','الظهر',t.dhuhr],
   ['asr','العصر',t.asr],['maghrib','المغرب',t.maghrib],['isha','العشاء',t.isha]]}}
 function nextPrayer(cityId,date){
  const dt=date||new Date();const D=dayTimes(cityId,dt);
- const nowH=nowHoursCairo(dt);
+ const nowH=nowHours(D.tz,dt);
  const order=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
  for(const [k,n] of order){if(D.t[k]>nowH)return {name:n,key:k,h:D.t[k],left:D.t[k]-nowH}}
  const tm=dayTimes(cityId,new Date(dt.getTime()+864e5));
@@ -152,8 +189,8 @@ function nextPrayer(cityId,date){
 function leftStr(h){const m=Math.max(0,Math.round(h*60));const hh=Math.floor(m/60),mm=m%60;
  return (hh?hh+' س ':'')+(mm?mm+' د':'')||'الآن'}
 /* Egypt wall-clock offset (handles DST) for any date, independent of the device timezone */
-function cairoOff(d){
- try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d);
+function tzOff(tz,d){
+ try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d);
   const g=t=>+p.find(x=>x.type===t).value;
   const wall=Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'));
   const utc=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes());
@@ -161,23 +198,28 @@ function cairoOff(d){
   while(diff>14)diff-=24; while(diff<-12)diff+=24;
   return diff;
  }catch(e){return -d.getTimezoneOffset()/60}}
-function nowHoursCairo(d){const x=d||new Date();const off=cairoOff(x);
+function nowHours(tz,d){const x=d||new Date();const off=tzOff(tz,x);
  return ((x.getUTCHours()+x.getUTCMinutes()/60+x.getUTCSeconds()/3600+off)%24+24)%24}
 
 /* ===== prayer UI ===== */
 function prayerCardInner(){const np=nextPrayer(S.city),c=cityOf(S.city);
- return `<div><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div><div style="font-size:18px;margin-top:2px">${AD(pstr(np.h))} <span class="mut">بعد ${AD(leftStr(np.left))}</span></div><div class="mut" style="margin-top:2px">${c[1]} · محسوبة على الجهاز</div></div><button class="btn2 sm" data-a="psheet">المواقيت</button>`}
+ return `<div><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div><div style="font-size:18px;margin-top:2px">${AD(pstr(np.h))} <span class="mut">بعد <span id="cnt">${AD(leftStr(np.left))}</span></span></div><div class="mut" style="margin-top:2px">${c[1]} · محسوبة على الجهاز</div></div><button class="btn2 sm" data-a="psheet">المواقيت</button>`}
+
 function prayerSheet(){
  const D=dayTimes(S.city),c=cityOf(S.city),np=nextPrayer(S.city),qb=qibla(c[2],c[3]);
+ const mtext=c[5]==='umq'?'أم القرى — الفجر ١٨٫٥ درجة، والعشاء بعد المغرب بـ ٩٠ دقيقة':'الهيئة المصرية العامة للمساحة — الفجر ١٩٫٥ درجة، العشاء ١٧٫٥ درجة';
  const rows=D.list.map(([k,n,h])=>{
   const on=(!np.tomorrow&&k===np.key)?' style="color:var(--gold);font-weight:600"':'';
   return `<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line)"><span${on}>${n}</span><span${on}>${AD(pstr(h))}</span></div>`}).join('');
+ const opt=g=>PCITIES.filter(x=>x[5]===g).map(x=>`<option value="${x[0]}" ${x[0]===S.city?'selected':''}>${x[1]}</option>`).join('');
  return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:88%">
   <div class="lab">مواقيت الصلاة</div>
   <div class="row sp" style="margin:8px 0"><span class="mut">المدينة</span>
-   <select class="inp" data-a="pcity" style="max-width:190px">${PCITIES.map(x=>`<option value="${x[0]}" ${x[0]===S.city?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+   <select class="inp" data-a="pcity" style="max-width:200px"><optgroup label="مصر">${opt('eg')}</optgroup><optgroup label="السعودية">${opt('umq')}</optgroup></select></div>
   <div class="card" style="margin-top:4px">${rows}</div>
-  <div class="mut" style="margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--ink)">طريقة الحساب: الهيئة المصرية العامة للمساحة — الفجر ١٩٫٥ درجة، العشاء ١٧٫٥ درجة، العصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة، وبتوقيت القاهرة. راجع توقيت مسجدك.</div>
+  <div class="mut" style="margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--ink)">طريقة الحساب: ${mtext}، والعصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة، وبتوقيت ${c[5]==='umq'?'السعودية':'مصر'}.</div>
+  <div class="lab" style="margin-top:14px">تنبيه الصلاة</div>
+  ${nfUI()}
   <div class="lab" style="margin-top:14px">القبلة</div>
   <div class="mut">${AD(qb)} درجة عن الشمال من ${c[1]}</div>
   <div style="position:relative;width:170px;height:170px;margin:10px auto 4px">
@@ -209,6 +251,40 @@ function refreshPrayerCard(){const el=document.getElementById('pcard');if(!el)re
  const b=document.querySelector('.body');const sc=b?b.scrollTop:0;
  el.innerHTML=prayerCardInner();if(b)b.scrollTop=sc}
 setInterval(refreshPrayerCard,30000);
+/* ===== prayer alerts (in-app) ===== */
+function nfState(){return ('Notification' in window)?Notification.permission:'unsupported'}
+function nfUI(){
+ const st=nfState();
+ if(st==='unsupported')return `<div class="mut" style="line-height:1.8">المتصفح ده مش بيدعم التنبيهات، فالتنبيه هيشتغل جوه التطبيق بس وهو مفتوح.</div>`;
+ if(st!=='granted')return `<div class="mut" style="line-height:1.8">التنبيهات مقفولة. اضغط الزرار ووافق على الإذن من المتصفح.</div><div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-a="ntfask">شغّل التنبيهات</button></div>`;
+ const rows=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء'],['sunrise','الشروق']].map(([k,n])=>`<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${n}</span><button class="btn${S.ntf[k]?'':'2'} sm" data-a="ntfp" data-v="${k}">${S.ntf[k]?'مفعّل':'متوقف'}</button></div>`).join('');
+ return `<div class="mut" style="line-height:1.8">بيشتغل والتطبيق مفتوح أو في الخلفية. لما التطبيق يكون مقفول مفيش تنبيه على الويب.</div>${rows}<div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="ntftest">تجربة التنبيه</button></div>`;
+}
+function nfAsk(){
+ if(!('Notification' in window)){toast('المتصفح مش بيدعم التنبيهات');return}
+ if(Notification.permission==='granted'){S.ntfOn=1;save();toast('التنبيهات شغالة');render();return}
+ Notification.requestPermission().then(p=>{S.ntfOn=(p==='granted')?1:0;save();toast(p==='granted'?'التنبيهات شغالة':'الإذن مرفوض — فعّله من إعدادات الموقع');render()}).catch(()=>toast('مش قادر أطلب الإذن'));
+}
+function nfShow(title,body){
+ const o={body:body,icon:'icon-192.png',badge:'icon-192.png',dir:'rtl',lang:'ar',tag:'prayer'};
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>{try{new Notification(title,o)}catch(e){}});return}}catch(e){}
+ try{new Notification(title,o)}catch(e){}
+}
+function nfFire(k,n,h){const tag=today()+'|'+k;if(S.ntfLast===tag)return;S.ntfLast=tag;save();nfShow('حان وقت صلاة '+n,pstr(h)+' · '+cityOf(S.city)[1])}
+function nfTick(){
+ if(nfState()!=='granted'||!S.ntfOn)return;
+ const D=dayTimes(S.city),now=nowHours(D.tz);
+ for(const [k,n,h] of D.list){if(!S.ntf[k])continue;const d=(now-h)*60;if(d>=0&&d<2.5)nfFire(k,n,h)}
+}
+function tickCnt(){
+ const el=document.getElementById('cnt');if(!el)return;
+ const np=nextPrayer(S.city),D=dayTimes(S.city),now=nowHours(D.tz);
+ let left=np.tomorrow?(24-now)+np.h:np.h-now;if(left<0)left=0;
+ const sec=Math.round(left*3600),h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),ss=sec%60;
+ el.textContent=AD(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'));
+}
+setInterval(tickCnt,1000);setInterval(nfTick,20000);
+try{if(nfState()==='granted')S.ntfOn=1}catch(e){}
 
 /* HOME */
 function home(){
@@ -313,7 +389,7 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
  <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
- <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. أوقات الصلاة محسوبة على الجهاز بطريقة الهيئة المصرية العامة للمساحة، لكن تنبيه الأذان غير مبني بعد: يحتاج خدمة إشعارات وصوت أذان مرخّص، ومش هيعمل والتطبيق مقفول.</div>
+ <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. أوقات الصلاة محسوبة على الجهاز: الهيئة المصرية العامة للمساحة لمصر وأم القرى للسعودية. تنبيه الصلاة بيشتغل والتطبيق مفتوح أو في الخلفية، ولما يكون مقفول مفيش تنبيه على الويب — يحتاج نسخة أندرويد، وصوت الأذان محتاج ملف مرخّص.</div>
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 /* render */
 const BANNER='<div style="flex:0 0 auto;background:#7a1f1f;color:#fff6e6;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;line-height:1.5">مسودة غير مراجعة — للنظر فقط، والمحتوى الديني لم يُراجع بعد</div>';
@@ -367,10 +443,11 @@ async function shareImg(id){const p=sharePayload(id);if(!p)return;
  catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(p.txt);toast('الصورة مش متاحة هنا، اتنسخ النص')}catch(e){toast('المشاركة مش متاحة هنا')}}
 function shareBtns(id){return `<button class="btn2 sm" data-a="sh" data-v="${id}">مشاركة</button>`+(canShareImg()?`<button class="btn2 sm" data-a="shimg" data-v="${id}">مشاركة كصورة</button>`:'')}
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)return;if(el.dataset.a==='pcity'){S.city=el.value;save();render()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,s=+el.dataset.s;
  switch(a){
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
- case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
+ case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
