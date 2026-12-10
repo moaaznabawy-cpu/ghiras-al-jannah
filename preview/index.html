@@ -87,9 +87,9 @@ function dueList(){const t=dayNo(today()),o=[];for(const s in S.rev){const r=S.r
 const OPEN={mpath:1,mgrid:1,aset_track:1};
 function acc(id,title,inner,cls){const o=OPEN[id];return `<div class="acc ${o?'o':''} ${cls||''}"><div class="ah" data-a="acc" data-v="${id}"><span>${title}</span><span class="ch">⌄</span></div><div class="ab">${inner}</div></div>`}
 let tab='home',sub=null,sheet=null,sel=null,page=1,tabAdh=null,test={show:false},supOn=false,msg='';
-const ico={home:'⌂',q:'ق',ad:'☀',nw:'✦',mem:'◆'};
+const ico={home:'⌂',pr:'◷',q:'ق',ad:'☀',nw:'✦',mem:'◆'};
 function topbar(t,sub2,right){return `<div class="top"><div><h1>${t}</h1>${sub2?`<p>${sub2}</p>`:''}</div><div class="row">${right||''}<div class="ib" data-a="settings">⚙</div></div></div>`}
-function tabs(){const T=[['home','الرئيسية'],['q','القرآن'],['ad','الأذكار'],['nw','الأربعون'],['mem','الحفظ']];return `<div class="tabs">${T.map(([k,n])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ico[k]}</i>${n}</div>`).join('')}</div>`}
+function tabs(){const T=[['home','الرئيسية'],['pr','الصلاة'],['q','القرآن'],['ad','الأذكار'],['nw','الأربعون'],['mem','الحفظ']];return `<div class="tabs">${T.map(([k,n])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ico[k]}</i>${n}</div>`).join('')}</div>`}
 /* ===== Prayer times + qibla (on-device, Egyptian General Authority of Survey) ===== */
 const PCITIES=[
  ['cairo','القاهرة',30.0444,31.2357,'Africa/Cairo','eg'],
@@ -203,8 +203,36 @@ function nowHours(tz,d){const x=d||new Date();const off=tzOff(tz,x);
 
 /* ===== prayer UI ===== */
 function prayerCardInner(){const np=nextPrayer(S.city),c=cityOf(S.city);
- return `<div><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div><div style="font-size:18px;margin-top:2px">${AD(pstr(np.h))} <span class="mut">بعد <span id="cnt">${AD(leftStr(np.left))}</span></span></div><div class="mut" style="margin-top:2px">${c[1]} · محسوبة على الجهاز</div></div><button class="btn2 sm" data-a="psheet">المواقيت</button>`}
+ return `<div><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div><div style="font-size:18px;margin-top:2px">${AD(pstr(np.h))} <span class="mut">بعد <span id="cnt">${AD(leftStr(np.left))}</span></span></div><div class="mut" style="margin-top:2px">${c[1]} · محسوبة على الجهاز</div></div><button class="btn2 sm" data-a="tab" data-v="pr">المواقيت</button>`}
 
+function prayerTab(){
+ const D=dayTimes(S.city),c=cityOf(S.city),np=nextPrayer(S.city),qb=qibla(c[2],c[3]);
+ const mtext=c[5]==='umq'?'أم القرى — الفجر ١٨٫٥ درجة، والعشاء بعد المغرب بـ ٩٠ دقيقة':'الهيئة المصرية العامة للمساحة — الفجر ١٩٫٥ درجة، العشاء ١٧٫٥ درجة';
+ const st=nfState();
+ const adn=k=>((S.adn||{})[k]!==0);
+ const rows=D.list.map(([k,n,h])=>{
+  const on=(!np.tomorrow&&k===np.key)?'color:var(--gold);font-weight:600':'';
+  const nfOn=!!(S.ntf&&S.ntf[k]);
+  return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+   <div class="row sp"><span style="${on}">${n}</span><span style="${on}">${AD(pstr(h))}</span></div>
+   <div class="row" style="margin-top:7px;gap:8px">
+    <button class="btn${nfOn?'':'2'} sm" data-a="ntfp" data-v="${k}">${nfOn?'إشعار مفعّل':'إشعار متوقف'}</button>
+    <button class="btn${adn(k)?'':'2'} sm" data-a="adnp" data-v="${k}">${adn(k)?'أذان':'بدون أذان'}</button>
+   </div></div>`}).join('');
+ const opt=g=>PCITIES.filter(x=>x[5]===g).map(x=>`<option value="${x[0]}" ${x[0]===S.city?'selected':''}>${x[1]}</option>`).join('');
+ return topbar('الصلاة','مواقيت وأذان وإشعار')+`<div class="body">
+  <div class="card"><div class="lab">الصلاة القادمة · ${np.name}${np.tomorrow?' (بكرة)':''}</div>
+   <div style="font-size:24px;margin-top:4px">${AD(pstr(np.h))}</div>
+   <div class="mut" style="margin-top:2px">باقي <span id="cnt">${AD(leftStr(np.left))}</span> · ${c[1]}</div></div>
+  <div class="card" style="margin-top:8px"><div class="row sp"><span class="mut">المدينة</span>
+   <select class="inp" data-a="pcity" style="max-width:200px"><optgroup label="مصر">${opt('eg')}</optgroup><optgroup label="السعودية">${opt('umq')}</optgroup></select></div>
+   <div class="mut" style="margin-top:8px;font-size:12.5px;line-height:1.85">طريقة الحساب: ${mtext}، والعصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة.</div></div>
+  <div class="card" style="margin-top:8px">${rows}</div>
+  ${st!=='granted'?`<div class="warn" style="margin-top:10px">الإشعارات محتاجة إذن من المتصفح. <button class="btn sm" data-a="ntfask" style="margin-inline-start:8px">شغّلها</button></div>`:''}
+  <div class="warn">الأذان والإشعار والتطبيق مقفول بيشتغلوا في نسخة أندرويد. في المتصفح بيشتغلوا والصفحة مفتوحة بس.</div>
+  <div class="mut" style="margin-top:10px">القبلة: ${AD(qb)}° عن الشمال من ${c[1]}.</div>
+ </div>`+tabs();
+}
 function prayerSheet(){
  const D=dayTimes(S.city),c=cityOf(S.city),np=nextPrayer(S.city),qb=qibla(c[2],c[3]);
  const mtext=c[5]==='umq'?'أم القرى — الفجر ١٨٫٥ درجة، والعشاء بعد المغرب بـ ٩٠ دقيقة':'الهيئة المصرية العامة للمساحة — الفجر ١٩٫٥ درجة، العشاء ١٧٫٥ درجة';
@@ -405,7 +433,7 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
 /* render */
 const BANNER='<div style="flex:0 0 auto;background:#7a1f1f;color:#fff6e6;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;line-height:1.5">مسودة — النصوص والأرقام طوبقت على مصادرها المذكورة، ولم تُراجع من أهل العلم بعد</div>';
 function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';root.className=cls;document.body.className=cls;
- let h=BANNER+(tab==='home'?home():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem());
+ let h=BANNER+(tab==='home'?home():tab==='pr'?prayerTab():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem());
  if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);const onseg=$('.seg .on');if(onseg&&onseg.parentElement&&onseg.parentElement.scrollWidth>onseg.parentElement.clientWidth+4)onseg.scrollIntoView({block:'nearest',inline:'center'});
  const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
@@ -458,7 +486,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)ret
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,s=+el.dataset.s;
  switch(a){
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
- case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;
+ case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'adnp':S.adn=S.adn||{};S.adn[v]=(S.adn[v]===0?1:0);save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;
  case 'adhplay':{try{let a=document.getElementById('adhanA');if(!a){a=new Audio('adhan.mp3');a.id='adhanA';document.body.appendChild(a)}a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>toast('المتصفح منع التشغيل، دوس تاني'))}catch(e){toast('الصوت مش متاح')}return}case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
