@@ -220,6 +220,9 @@ function prayerSheet(){
   <div class="mut" style="margin-top:8px;font-size:12.5px;line-height:1.85;color:var(--ink)">طريقة الحساب: ${mtext}، والعصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة، وبتوقيت ${c[5]==='umq'?'السعودية':'مصر'}.</div>
   <div class="lab" style="margin-top:14px">تنبيه الصلاة</div>
   ${nfUI()}
+  <div class="lab" style="margin-top:14px">الأذان</div>
+  <div class="mut" style="line-height:1.8">صوت الأذان الافتراضي. التشغيل هنا للمعاينة بس؛ التنبيه بالأذان والتطبيق مقفول بيشتغل في نسخة أندرويد.</div>
+  <div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="adhplay">استمع للأذان</button></div>
   <div class="lab" style="margin-top:14px">القبلة</div>
   <div class="mut">${AD(qb)} درجة عن الشمال من ${c[1]}</div>
   <div style="position:relative;width:170px;height:170px;margin:10px auto 4px">
@@ -399,7 +402,7 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
  <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
- <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. أوقات الصلاة محسوبة على الجهاز: الهيئة المصرية العامة للمساحة لمصر وأم القرى للسعودية. تنبيه الصلاة بيشتغل والتطبيق مفتوح أو في الخلفية، ولما يكون مقفول مفيش تنبيه على الويب — يحتاج نسخة أندرويد، وصوت الأذان محتاج ملف مرخّص.</div>
+ <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. صوت الأذان: Beautiful adhan.ogg — Adam-synagda، من ويكيميديا كومنز، برخصة CC0 1.0 (ملكية عامة، مش محتاج إذن). أوقات الصلاة محسوبة على الجهاز: الهيئة المصرية العامة للمساحة لمصر وأم القرى للسعودية. تنبيه الصلاة بيشتغل والتطبيق مفتوح أو في الخلفية، ولما يكون مقفول مفيش تنبيه على الويب — يحتاج نسخة أندرويد، وصوت الأذان محتاج ملف مرخّص.</div>
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 /* render */
 const BANNER='<div style="flex:0 0 auto;background:#7a1f1f;color:#fff6e6;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;line-height:1.5">مسودة — النصوص والأرقام طوبقت على مصادرها المذكورة، ولم تُراجع من أهل العلم بعد</div>';
@@ -457,7 +460,8 @@ document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)ret
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,s=+el.dataset.s;
  switch(a){
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
- case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
+ case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;
+ case 'adhplay':{try{let a=document.getElementById('adhanA');if(!a){a=new Audio('adhan.mp3');a.id='adhanA';document.body.appendChild(a)}a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>toast('المتصفح منع التشغيل، دوس تاني'))}catch(e){toast('الصوت مش متاح')}return}case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
