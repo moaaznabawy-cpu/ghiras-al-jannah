@@ -375,12 +375,14 @@ const DUAS=[
 ];
 function duasView(){return DUAS.map(g=>`<div class="lab" style="margin-top:12px">${g.sec}</div><div class="mut" style="margin-top:2px">${g.sub}</div>`+g.items.map(d=>`<div class="card" style="margin-top:8px"><div class="hd" style="font-size:15px">${d.t}</div><div class="mut" style="margin-top:4px;line-height:1.8">${d.cite}</div><div class="hd" style="font-size:19px;line-height:2;margin-top:10px">${d.x}</div><div class="mut" style="margin-top:8px;line-height:1.8">${d.note}</div><div class="row" style="margin-top:10px;gap:8px">${shareBtns(d.id)}</div></div>`).join('')).join('')}
 let dq='', dcat='all', dfav=false;
+function dnorm(t){return (t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
 function duaMatch(e){
  if(dfav && !(S.fav||{})[e.id]) return false;
  if(dcat!=='all' && e.cat!==dcat) return false;
  if(!dq) return true;
- const q=dq.trim();
- return (e.title+' '+e.text+' '+e.src).indexOf(q)>=0;
+ const q=dnorm(dq.trim());
+ if(!q) return true;
+ return dnorm(e.title+' '+e.text+' '+e.src).indexOf(q)>=0;
 }
 function duaTab(){
  const cats=['all'].concat(DUAX.order);
