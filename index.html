@@ -61,7 +61,7 @@ a.dl{color:var(--gold)}
 const KEY='ghiras_aljannah_v1';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=s=>document.querySelector(s);
-const def={city:'cairo',rec:'ar.alafasy',theme:'day',fs:30,ntf:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1,sunrise:0},ntfOn:0,ntfLast:'',role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
+const def={city:'cairo',rec:'ar.alafasy',hijriOff:0,adhRemOn:0,adhRemAm:6,adhRemPm:17,theme:'day',fs:30,ntf:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1,sunrise:0},ntfOn:0,ntfLast:'',role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
  track:{ayahs:1,streak:1,review:1,test:1},mem:{},rev:{},days:{},bm:[],stop:null,sup:null,log:[],adh:{},conf:{}};
 let S;try{let raw=localStorage.getItem(KEY);if(!raw){const alt=localStorage.getItem('ghiras_preview_v1');if(alt){raw=alt;localStorage.setItem(KEY,alt)}}S=Object.assign({},def,JSON.parse(raw||'{}'));S.track=Object.assign({},def.track,S.track);S.ntf=Object.assign({},def.ntf,S.ntf||{})}catch(e){S=JSON.parse(JSON.stringify(def))}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -89,6 +89,37 @@ function searchResults(q){
   if(!out.length)return `<div class="mut" style="padding:8px 0">مفيش نتائج.</div>`;
   return out.map(([s,a])=>{const t=AY[s-1][a-1],i=Math.max(0,normAr(t).indexOf(n));return `<div class="card" data-a="gosayah" data-v="${s}:${a}" style="cursor:pointer;margin:6px 0"><div class="lab">${NS[s-1]} · الآية ${AD(a)}</div><div class="hd" style="font-size:17px;margin-top:4px">…${t.slice(Math.max(0,i-15),i+55)}…</div></div>`}).join('');
 }
+/* hijri */
+const HMONTH=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const OCC=[[1,1,'رأس السنة الهجرية'],[1,10,'يوم عاشوراء'],[3,12,'المولد النبوي'],[7,27,'الإسراء والمعراج'],[9,1,'أول رمضان'],[9,27,'ليلة القدر (المرجّحة)'],[10,1,'عيد الفطر'],[12,9,'يوم عرفة'],[12,10,'عيد الأضحى']];
+function hijriOf(dt){
+ try{
+  const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+  const p=f.formatToParts(new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())));
+  const g=t=>parseInt((p.find(x=>x.type===t)||{}).value,10);
+  const r={d:g('day'),m:g('month'),y:g('year')};
+  return (r.d&&r.m&&r.y)?r:null;
+ }catch(e){return null}
+}
+function hijriToday(){const o=S.hijriOff||0,dt=new Date();dt.setDate(dt.getDate()+o);return hijriOf(dt)||{d:0,m:1,y:0}}
+const hijriStr=h=>h&&h.d?`${AD(h.d)} ${HMONTH[h.m-1]} ${AD(h.y)}هـ`:'';
+let OCC_CACHE=null,OCC_DAY='';
+function nextOccs(){
+ const t=today()+'|'+(S.hijriOff||0);if(OCC_CACHE&&OCC_DAY===t)return OCC_CACHE;
+ const out=[],seen={};
+ for(let i=0;i<=400;i++){const dt=new Date();dt.setDate(dt.getDate()+i+(S.hijriOff||0));const hh=hijriOf(dt);if(!hh)continue;
+  for(const [m,d,n] of OCC){if(seen[n])continue;if(hh.m===m&&hh.d===d){seen[n]=1;out.push({n,days:i,h:hh})}}}
+ OCC_CACHE=out.sort((a,b)=>a.days-b.days);OCC_DAY=t;return OCC_CACHE;
+}
+function hijriCard(){const hh=hijriToday(),o=nextOccs()[0];
+ return `<div class="card"><div class="row sp"><div><div class="lab">التاريخ الهجري</div><div style="font-size:17px">${hijriStr(hh)}</div><div class="mut">${o?(o.days===0?o.n+' — النهاردة':o.n+' بعد '+AD(o.days)+' يوم'):''}</div></div><button class="btn2 sm" data-a="hijri">المناسبات</button></div></div>`}
+function hijriSheet(){const hh=hijriToday(),list=nextOccs().slice(0,12);
+ return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:85%"><div class="lab">التاريخ الهجري والمناسبات</div>
+ <div style="font-size:18px;margin:8px 0">${hijriStr(hh)}</div>
+ <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn2 sm" data-a="hijrioff" data-v="-1">− يوم</button><button class="btn2 sm" data-a="hijrioff" data-v="1">+ يوم</button><span class="mut">تعديل ${AD(S.hijriOff||0)}</span></div>
+ ${list.map(o=>`<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${o.n}</span><span class="mut">${o.days===0?'النهاردة':AD(o.days)+' يوم'} · ${AD(o.h.d)} ${HMONTH[o.h.m-1]}</span></div>`).join('')}
+ <div class="mut" style="margin-top:8px">تقويم أم القرى محسوب من المتصفح، مع إمكانية تعديل يوم بالزيادة أو النقص.</div>
+ <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 function searchSheet(){return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:85%"><div class="lab">بحث في الآيات</div><input class="inp" id="sq" placeholder="اكتب كلمة أو جزء آية" value="${srchQ.replace(/"/g,'&quot;')}"><div id="sres" style="margin-top:8px">${searchResults(srchQ)}</div><div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 function khatmaLine(){if(!S.khatma)return '';const done=Math.max(0,Math.min(604,S.wirdPage-1)),pct=Math.round(done/604*100),left=Math.max(1,Math.ceil((604-done)/S.wpd));return `<div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div><div class="mut" style="margin-top:6px">خطة ختمة ${AD(S.khatma.days)} يوم · خلصت ${AD(pct)}٪ · باقي ${AD(left)} يوم</div>`}
 const pad=n=>String(n).padStart(2,'0');
@@ -328,9 +359,13 @@ function nfShow(title,body){
 }
 function nfFire(k,n,h){const tag=today()+'|'+k;if(S.ntfLast===tag)return;S.ntfLast=tag;save();nfShow('حان وقت صلاة '+n,pstr(h)+' · '+cityOf(S.city)[1])}
 function nfTick(){
- if(nfState()!=='granted'||!S.ntfOn)return;
+ if(nfState()!=='granted')return;
  const D=dayTimes(S.city),now=nowHours(D.tz);
- for(const [k,n,h] of D.list){if(!S.ntf[k])continue;const d=(now-h)*60;if(d>=0&&d<2.5)nfFire(k,n,h)}
+ if(S.ntfOn)for(const [k,n,h] of D.list){if(!S.ntf[k])continue;const d=(now-h)*60;if(d>=0&&d<2.5)nfFire(k,n,h)}
+ if(S.adhRemOn)for(const [g,h] of [['am',S.adhRemAm],['pm',S.adhRemPm]]){
+  const d=(now-h)*60;
+  if(d>=0&&d<2.5){const tag=today()+'|adh|'+g;if(S.adhLast!==tag){S.adhLast=tag;save();nfShow(g==='am'?'أذكار الصباح':'أذكار المساء','وقت الأذكار — افتح التطبيق')}}
+ }
 }
 function tickCnt(){
  const el=document.getElementById('cnt');if(!el)return;
@@ -351,6 +386,7 @@ function home(){
  <div class="hero"><div style="font-size:12px;color:#e8cd85">هدف الحفظ اليوم</div><div style="font-size:18px;margin:8px 0 12px;line-height:1.7">${ts}</div><button class="btn" data-a="tab" data-v="mem">افتح الحفظ</button></div>
  <div class="card row sp" id="pcard">${prayerCardInner()}</div>
  <div class="card row sp"><div><div class="lab">${win==='am'?'أذكار الصباح · الآن':win==='pm'?'أذكار المساء · الآن':'الأذكار'}</div><div class="mut">الصباح: من الفجر للشروق · المساء: من العصر للمغرب (تقريبي)</div></div><button class="btn2 sm" data-a="tab" data-v="ad">افتح</button></div>
+ ${hijriCard()}
  <div class="card"><div class="row sp"><div><div class="lab">ورد القرآن اليوم</div><div>صفحة ${AD(S.wirdPage)} من ${AD(604)}</div></div><button class="btn2 sm" data-a="wird">اقرأ</button></div>${khatmaLine()}</div>
  ${S.stop?`<div class="card row sp"><div><div class="lab">أكمل من حيث توقفت</div><div>${NS[S.stop.s-1]} · الآية ${AD(S.stop.a)}</div></div><button class="btn2 sm" data-a="resume">متابعة</button></div>`:''}
  ${acc('hday','حديث اليوم',(()=>{const x=DATA.ad[Math.floor(Date.now()/864e5)%DATA.ad.length];return `<div class="mut">رواه ${x.bk} · الرقم في sunnah.com: ${AD(x.n)}</div><div class="hd" style="font-size:18px;margin-top:6px">${hl(x.t)}</div>`})())}
@@ -455,6 +491,10 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
  <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
+ ${acc('aset_adh','تنبيه الأذكار',`<div class="row sp" style="padding:6px 0"><span>التنبيه</span><button class="btn${S.adhRemOn?'':'2'} sm" data-a="adhrem" data-v="on">${S.adhRemOn?'مفعّل':'متوقف'}</button></div>
+<div class="row sp" style="padding:6px 0"><span>الصباح ${AD(S.adhRemAm)}:٠٠</span><span class="row"><button class="btn2 sm" data-a="adhremh" data-v="am:-1">−</button><button class="btn2 sm" data-a="adhremh" data-v="am:1">+</button></span></div>
+<div class="row sp" style="padding:6px 0"><span>المساء ${AD(S.adhRemPm)}:٠٠</span><span class="row"><button class="btn2 sm" data-a="adhremh" data-v="pm:-1">−</button><button class="btn2 sm" data-a="adhremh" data-v="pm:1">+</button></span></div>
+<div class="mut">بيشتغل والتطبيق مفتوح أو في الخلفية، ومحتاج إذن المتصفح.</div>`)}
  ${acc('aset_khatma','خطة الختمة',`<div class="mut">${S.khatma?`خطة ${AD(S.khatma.days)} يوم، بدأت ${S.khatma.start}`:'مفيش خطة لحد دلوقتي'}</div><div class="row" style="margin:6px 0;gap:6px;flex-wrap:wrap">${[30,60,90].map(d=>`<button class="btn2 sm" data-a="khatma" data-v="${d}">${AD(d)} يوم</button>`).join('')}</div>`)}
  <div class="warn" style="margin-top:10px"><b>المصادر:</b> نص القرآن والتفسير من api.alquran.cloud، والأحاديث من sunnah.com، وصوت الأذان CC0 من ويكيميديا كومنز. التفاصيل ونتيجة التحقق في «عن التطبيق».</div>
  <div class="row" style="margin-top:10px;gap:8px"><button class="btn2 sm" data-a="about">عن التطبيق والمصادر</button><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
@@ -466,6 +506,7 @@ function aboutSheet(){const rows=[
  ['التفسير','التفسير الميسر (مجمع الملك فهد لطباعة المصحف الشريف) عبر <b>api.alquran.cloud</b>، إصدار ar.muyassar. التحقق: ٦٢٣٦ آية مطابقة للمصدر.'],
  ['الأحاديث والأذكار','من <b>sunnah.com</b>، ومع كل ذكر أو حديث مصدره ورقم الحديث ودرجته عند توفرها.'],
  ['أوقات الصلاة والقبلة','تُحسب على الجهاز من إحداثيات المدينة، والطريقة الافتراضية لمصر هي الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥° والعشاء ١٧٫٥°، والعصر بمعامل ظل ١)، وللسعودية أم القرى. اختيار المدينة يدوي، والقبلة ببوصلة الجهاز.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: مواقيت القاهرة طوبقت على جدول دار الإفتاء المصرية — الفجر ٥:٠٨، الشروق ٦:٤١، الظهر ١١:٤٨، العصر ٢:٣٧، المغرب ٤:٥٦، العشاء ٦:١٨. أقصى فرق دقيقة واحدة (العشاء).'],
+ ['التاريخ الهجري','تقويم أم القرى محسوب على الجهاز من المتصفح، مع إمكانية تعديل يوم بالزيادة أو النقص.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: ٢ رجب ١٤٤٨هـ، مطابق لتاريخ دار الإفتاء المصرية والهيئة المصرية العامة للمساحة.'],
  ['الأذان والتنبيهات','صوت الأذان Beautiful adhan.ogg — Adam-synagda، ويكيميديا كومنز، رخصة CC0 1.0 (ملكية عامة).<br>التنبيه بيشتغل والتطبيق مفتوح أو في الخلفية؛ ولما يكون مقفول مفيش تنبيه على الويب، وده محتاج نسخة أندرويد.'],
  ['الفحص الآلي','<code>node tools/verify-quran.mjs</code> يقارن عدد السور والآيات وبصمة كل سورة مع ملف أساس محفوظ، و<code>--online</code> يقارن مع المصدر الحيّ. أي تعديل في النص يُفشل الفحص.'],
  ['التراخيص والحدود','لنصوص القرآن والتفسير شروط استخدام خاصة بمصادرها، وترخيص التطبيق لها لم يُراجع بعد؛ لا يُنشر التطبيق للعامة قبل المراجعة.<br>النصوص والأرقام طوبقت على مصادرها ولم تُراجع من أهل العلم بعد.<br>هذه نسخة أولى لم تُجرّب على جهاز حقيقي.'],
@@ -477,7 +518,7 @@ return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="m
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';root.className=cls;document.body.className=cls;
  let h=BANNER+(tab==='home'?home():tab==='pr'?prayerTab():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem());
- if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();else if(sheet==='about')h+=aboutSheet();else if(sheet==='search')h+=searchSheet();
+ if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();else if(sheet==='about')h+=aboutSheet();else if(sheet==='search')h+=searchSheet();else if(sheet==='hijri')h+=hijriSheet();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);const onseg=$('.seg .on');if(onseg&&onseg.parentElement&&onseg.parentElement.scrollWidth>onseg.parentElement.clientWidth+4)onseg.scrollIntoView({block:'nearest',inline:'center'});
  const sq=$('#sq');if(sq){sq.oninput=()=>{srchQ=sq.value;const box=$('#sres');if(box)box.innerHTML=searchResults(srchQ)};sq.focus()}
  const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
@@ -544,6 +585,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'rec':{const i=REC.findIndex(x=>x[0]===S.rec);S.rec=REC[(i+1)%REC.length][0];save();break}
  case 'gosayah':{const [gs,ga]=String(v).split(':').map(Number);page=PG[gs-1][ga-1];sel={s:gs,a:ga};sheet=null;tab='q';break}
  case 'khatma':{const d=+v;S.khatma={start:today(),days:d};S.wpd=Math.ceil(604/d);S.wirdPage=1;save();break}
+ case 'hijri':sheet='hijri';break;
+ case 'hijrioff':{S.hijriOff=Math.max(-2,Math.min(2,(S.hijriOff||0)+ +v));save();break}
+ case 'adhrem':{S.adhRemOn=S.adhRemOn?0:1;save();if(S.adhRemOn&&nfState()!=='granted')nfAsk();break}
+ case 'adhremh':{const [g,d]=String(v).split(':');const k=g==='am'?'adhRemAm':'adhRemPm';S[k]=Math.max(0,Math.min(23,S[k]+ +d));save();break}
  case 'gos':{const st=+v;page=PG[st-1][0];sheet=null;sel=null;break}
  case 'gowird':page=S.wirdPage;break;
  case 'wird':tab='q';page=S.wirdPage;break;

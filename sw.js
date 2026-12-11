@@ -1,4 +1,4 @@
-const C='ghiras-v9';
+const C='ghiras-v10';
 const AC='ghiras-audio-v1';
 const F=['./','index.html','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
