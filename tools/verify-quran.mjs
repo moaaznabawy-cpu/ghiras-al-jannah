@@ -1,20 +1,29 @@
 #!/usr/bin/env node
 /**
- * Verifies the Quran text and the tafsir embedded in index.html.
+ * Verifies the Quran text and the tafsir that the app actually ships.
  *
- * Default (offline): checks the surah and ayah counts and a SHA-256 hash for
- * every surah's text and tafsir against tools/quran-baseline.json. Any silent
+ * The app loads data/quran.<version>.json and data/tafsir.<version>.json, where
+ * <version> is a hash of the two files (see tools/stamp-data.mjs). This script
+ * checks those files, not a copy inside index.html.
+ *
+ * Default (offline): checks the surah and ayah counts, and a SHA-256 hash for
+ * every surah's text and tafsir, against tools/quran-baseline.json. Any silent
  * edit to the text, an added or dropped ayah, or a shifted surah fails.
  *
- * --online: also downloads the reference Quran text (Tanzil Uthmani) and the
- * tafsir (Al-Muyassar) from api.alquran.cloud and compares ayah by ayah. The
- * only tolerated differences are the orthographic variants recorded in the
- * baseline; anything else fails.
+ * --online: also downloads the reference Quran text (Tanzil Uthmani, served by
+ * Al Quran Cloud) and the tafsir (Al-Muyassar) and compares ayah by ayah. Every
+ * ayah must match the source exactly. The only normalisation is removing the
+ * basmalah that the source prepends to the first ayah of every surah after the
+ * first, and the byte-order mark it carries on 1:1.
+ *
+ * It also checks the stamping: the data files named in index.html must exist,
+ * and the data cache name in sw.js must carry the same version, so a corrected
+ * dataset cannot sit behind a stale cache.
  *
  * Usage:  node tools/verify-quran.mjs [--online]
  * Exit:   0 pass, 1 fail
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,32 +31,39 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = JSON.parse(readFileSync(join(ROOT, 'tools', 'quran-baseline.json'), 'utf8'));
 const ONLINE = process.argv.includes('--online');
-const RATE_LIMIT_DELAY_MS = 700;
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+const problems = [];
+const fail = (message) => problems.push(message);
 
-function readApp() {
-  const dataDir = join(ROOT, "data");
-  const quranPath = join(dataDir, "quran.json");
-  const tafsirPath = join(dataDir, "tafsir.json");
-  if (existsSync(quranPath) && existsSync(tafsirPath)) {
-    const quran = JSON.parse(readFileSync(quranPath, "utf8"));
-    const tafsir = JSON.parse(readFileSync(tafsirPath, "utf8"));
-    return { names: quran.names, pg: quran.pg, aya: quran.aya, tf: tafsir.tf };
-  }
-  const html = readFileSync(join(ROOT, "index.html"), "utf8");
-  const marker = "const DATA=";
-  const start = html.indexOf(marker);
-  if (start < 0) throw new Error("const DATA= not found in index.html and data/quran.json is missing");
-  const end = html.indexOf("</script>", start);
-  if (end < 0) throw new Error("no </script> after DATA in index.html");
-  const raw = html.slice(start + marker.length, end).replace(/;\s*$/, "");
-  return JSON.parse(raw);
+/** The version stamped into the data file names, from index.html. */
+function stampedVersion() {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const match = /const DVER='([0-9a-f]{8})';/.exec(html);
+  if (!match) throw new Error("const DVER='<hash>' not found in index.html; run node tools/stamp-data.mjs");
+  return match[1];
 }
 
-const problems = [];
-const notes = [];
-const fail = (message) => problems.push(message);
+function readData(version) {
+  const dataDir = join(ROOT, 'data');
+  const quranPath = join(dataDir, `quran.${version}.json`);
+  const tafsirPath = join(dataDir, `tafsir.${version}.json`);
+  for (const path of [quranPath, tafsirPath]) {
+    if (!existsSync(path)) throw new Error(`${path} is missing; run node tools/stamp-data.mjs`);
+  }
+  const quran = JSON.parse(readFileSync(quranPath, 'utf8'));
+  const tafsir = JSON.parse(readFileSync(tafsirPath, 'utf8'));
+  return { quranPath, tafsirPath, names: quran.names, pg: quran.pg, aya: quran.aya, tf: tafsir.tf };
+}
+
+function checkStamping(version) {
+  const stamped = readdirSync(join(ROOT, 'data')).filter((n) => /^(quran|tafsir)\.[0-9a-f]{8}\.json$/.test(n));
+  if (stamped.length !== 2) fail(`data/ holds ${stamped.length} stamped files, expected exactly 2 (${stamped.join(', ') || 'none'})`);
+  const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
+  const cache = /const DC='([^']+)';/.exec(sw);
+  if (!cache) fail('data cache name not found in sw.js');
+  else if (cache[1] !== `ghiras-data-${version}`) fail(`sw.js data cache is ${cache[1]}, index.html is stamped ${version}; run node tools/stamp-data.mjs`);
+}
 
 function checkStructure(D) {
   const aya = D.aya || [];
@@ -93,44 +109,64 @@ async function fetchEdition(edition, attempt = 1) {
   throw new Error(`${edition}: ${body.message || `HTTP ${response.status}`}`);
 }
 
-/** Drops the basmalah that the reference API prepends to ayah 1 of every surah after the first. */
-function stripBasmalah(referenceFirst, appFirst, basmalah) {
-  const clean = referenceFirst.replace(/^\uFEFF/, '');
-  if (basmalah && clean.startsWith(basmalah)) return clean.slice(basmalah.length).trimStart();
-  return clean.endsWith(appFirst) ? appFirst : clean;
+/** Letters only: drops every Quranic mark, the tatweel and the byte-order mark, and folds the alef forms. */
+function skeleton(text) {
+  return text
+    .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF\uFEFF]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * The source prepends the basmalah to ayah 1 of every surah after the first,
+ * and spells it with a shadda on the ba in two places. Match it on the letter
+ * skeleton and cut exactly that many letters off the original string, so the
+ * ayah text itself is what gets compared, marks and all.
+ */
+function stripLeadingBasmalah(text, basmalahSkeleton) {
+  const clean = text.replace(/^\uFEFF/, '');
+  if (!basmalahSkeleton || !skeleton(clean).startsWith(basmalahSkeleton)) return clean;
+  const basmalahLetters = basmalahSkeleton.replace(/\s+/g, '').length;
+  let letters = 0;
+  let index = 0;
+  while (index < clean.length && letters < basmalahLetters) {
+    if (skeleton(clean[index]) !== '') letters += 1;
+    index += 1;
+  }
+  while (index < clean.length && /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\s]/.test(clean[index])) index += 1;
+  return clean.slice(index);
 }
 
 async function checkAgainstSource(D) {
-  const variantKey = (s, a) => `${s}:${a}`;
-  const variants = new Map(BASELINE.knownVariants.map((v) => [variantKey(v.surah, v.ayah), v]));
-  const usedVariants = new Set();
-
-  const basmalah = D.aya[0][0].replace(/^\uFEFF/, '');
+  const basmalahSkeleton = skeleton(D.aya[0][0]);
   const reference = await fetchEdition('quran-uthmani');
   if (reference.length !== BASELINE.surahCount) fail(`reference has ${reference.length} surahs, expected ${BASELINE.surahCount}`);
+
+  let matched = 0;
+  let total = 0;
   D.aya.forEach((appSurah, i) => {
     const refSurah = reference[i] || [];
     if (refSurah.length !== appSurah.length) {
       fail(`surah ${i + 1}: source has ${refSurah.length} ayahs, app has ${appSurah.length}`);
       return;
     }
-    refSurah[0] = i === 0 ? refSurah[0].replace(/^\uFEFF/, '') : stripBasmalah(refSurah[0], appSurah[0], basmalah);
     appSurah.forEach((text, index) => {
-      if (text === refSurah[index]) return;
-      const variant = variants.get(variantKey(i + 1, index + 1));
-      if (variant && variant.app === text && variant.ref === refSurah[index]) {
-        usedVariants.add(variantKey(i + 1, index + 1));
+      total += 1;
+      const ref = index === 0 && i > 0 ? stripLeadingBasmalah(refSurah[0], basmalahSkeleton) : refSurah[index].replace(/^\uFEFF/, '');
+      if (text === ref) {
+        matched += 1;
         return;
       }
-      fail(`surah ${i + 1} ayah ${index + 1} differs from the source\n    app: ${text}\n    ref: ${refSurah[index]}`);
+      fail(`surah ${i + 1} ayah ${index + 1} differs from the source\n    app: ${text}\n    ref: ${ref}`);
     });
   });
-  for (const key of variants.keys()) {
-    if (!usedVariants.has(key)) notes.push(`known variant ${key} no longer differs from the source; update the baseline`);
-  }
+  console.log(`Quran text against the source: ${matched}/${total} ayahs match exactly`);
 
   const tafsir = await fetchEdition('ar.muyassar');
   if (tafsir.length !== BASELINE.surahCount) fail(`tafsir source has ${tafsir.length} surahs, expected ${BASELINE.surahCount}`);
+  let tafsirMatched = 0;
+  let tafsirTotal = 0;
   D.tf.forEach((appSurah, i) => {
     const refSurah = tafsir[i] || [];
     if (refSurah.length !== appSurah.length) {
@@ -138,12 +174,17 @@ async function checkAgainstSource(D) {
       return;
     }
     appSurah.forEach((text, index) => {
-      if (text !== refSurah[index]) fail(`tafsir surah ${i + 1} ayah ${index + 1} differs from Al-Muyassar`);
+      tafsirTotal += 1;
+      if (text === refSurah[index]) tafsirMatched += 1;
+      else fail(`tafsir surah ${i + 1} ayah ${index + 1} differs from Al-Muyassar`);
     });
   });
+  console.log(`Tafsir against the source: ${tafsirMatched}/${tafsirTotal} entries match exactly`);
 }
 
-const D = readApp();
+const version = stampedVersion();
+const D = readData(version);
+checkStamping(version);
 checkStructure(D);
 if (ONLINE) {
   console.log('Checking against the live source (this takes a few minutes)...');
@@ -151,14 +192,14 @@ if (ONLINE) {
 }
 
 const ayahTotal = (D.aya || []).reduce((sum, list) => sum + list.length, 0);
-console.log(`Quran: ${(D.aya || []).length} surahs, ${ayahTotal} ayahs`);
-console.log(`Tafsir: ${(D.tf || []).length} surahs`);
+console.log(`Data version: ${version}`);
+console.log(`Quran: ${(D.aya || []).length} surahs, ${ayahTotal} ayahs (${D.quranPath.replace(ROOT + '/', '')})`);
+console.log(`Tafsir: ${(D.tf || []).length} surahs (${D.tafsirPath.replace(ROOT + '/', '')})`);
 console.log(`Baseline source: ${BASELINE.source.name} (${BASELINE.source.url}), recorded ${BASELINE.source.retrieved}`);
-notes.forEach((n) => console.log(`note: ${n}`));
 if (problems.length) {
   console.error(`\nFAIL (${problems.length})`);
   problems.slice(0, 40).forEach((p) => console.error(`- ${p}`));
   if (problems.length > 40) console.error(`... and ${problems.length - 40} more`);
   process.exit(1);
 }
-console.log(`\nOK: text and tafsir match the baseline${ONLINE ? ' and the live source' : ''}.`);
+console.log(`\nOK: text and tafsir match the baseline${ONLINE ? ' and the live source, ayah for ayah' : ''}.`);

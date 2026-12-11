@@ -71,8 +71,9 @@ const NS=DATA.names,AY=DATA.aya,PG=DATA.pg,TF=DATA.tf;
 const REC=[['ar.alafasy','مشاري العفاسي'],['ar.husary','محمود خليل الحصري'],['ar.minshawi','محمد صديق المنشاوي']];
 let AYNO=[0],dataReady=false,tfBusy=false;
 function reindex(){AYNO=[0];let n=0;for(let i=0;i<DATA.aya.length;i++){n+=DATA.aya[i].length;AYNO.push(n)}}
-function loadQuran(){return fetch('data/quran.json').then(r=>r.json()).then(j=>{DATA.names.push(...j.names);DATA.aya.push(...j.aya);DATA.pg.push(...j.pg);reindex();dataReady=true;render()}).catch(()=>{setTimeout(loadQuran,4000)})}
-function loadTafsir(){if(DATA.tf.length||tfBusy)return;tfBusy=true;fetch('data/tafsir.json').then(r=>r.json()).then(j=>{DATA.tf.push(...j.tf);tfBusy=false;if(sheet==='ayah')render()}).catch(()=>{tfBusy=false})}
+const DVER='8bda348c';
+function loadQuran(){return fetch('data/quran.'+DVER+'.json').then(r=>r.json()).then(j=>{DATA.names.push(...j.names);DATA.aya.push(...j.aya);DATA.pg.push(...j.pg);reindex();dataReady=true;render()}).catch(()=>{setTimeout(loadQuran,4000)})}
+function loadTafsir(){if(DATA.tf.length||tfBusy)return;tfBusy=true;fetch('data/tafsir.'+DVER+'.json').then(r=>r.json()).then(j=>{DATA.tf.push(...j.tf);tfBusy=false;if(sheet==='ayah')render()}).catch(()=>{tfBusy=false})}
 let playing=null,audioEl=null,srchQ='';
 const recName=id=>{const r=REC.find(x=>x[0]===id);return r?r[1]:REC[0][1]};
 const ayahAudioURL=(s,a)=>`https://cdn.islamic.network/quran/audio/128/${S.rec||REC[0][0]}/${AYNO[s-1]+a}.mp3`;
