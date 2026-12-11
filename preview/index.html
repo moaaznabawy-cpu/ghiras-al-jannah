@@ -619,12 +619,12 @@ function msItems(p){
     var words=AY[s-1][a-1].split(/\s+/).filter(Boolean);
     for(var i=0;i<words.length;i++){
       var lastOne=(i===words.length-1);
-      out.push({k:'w',t:words[i]+(lastOne?'\u06DD'+AD(a):''),a:s});
+      out.push({k:'w',t:words[i]+(lastOne?'\u06DD'+AD(a):''),a:s,end:lastOne});
     }
   }
   return out;
 }
-function msBreak(items,px,W,L){
+function msBreak(items,px,W,L,strict){
   var n=items.length, sp=msSpace(px), w=[], i;
   for(i=0;i<n;i++){
     if(items[i].k!=='w'){ w.push(0); continue; }
@@ -650,6 +650,7 @@ function msBreak(items,px,W,L){
         if(c<INF){
           var slack=Math.max(0,(W-acc)/W);
           var cc=c+slack*slack*(cnt<2?8:1)*(e===n?0.35:1);
+          if(strict && e<n && !(items[e-1]&&items[e-1].end)) cc+=4;
           if(acc>W+0.6) cc+=1e6;
           if(cc<best){best=cc;bj=b;}
         }
@@ -668,14 +669,15 @@ function msFit(p){
   var W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1;
   var H=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
   var items=msItems(p), LH=1.52, i;
+  var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
   var cap=function(fs){ var L=Math.floor(H/(LH*fs)); if(L>MSL)L=MSL; if(L<1)L=1; return L; };
   var hi=Math.min(150, H/LH), lo=6, best=null;
   for(i=0;i<30;i++){
     var mid=(lo+hi)/2, L=cap(mid);
-    var r=msBreak(items,mid,W,L);
+    var r=msBreak(items,mid,W,L,strict);
     if(r){best={fs:mid,L:L,lines:r};lo=mid;} else hi=mid;
   }
-  if(!best){ var r2=msBreak(items,8,W,MSL); best={fs:8,L:MSL,lines:r2}; }
+  if(!best){ var r2=msBreak(items,8,W,MSL,strict); best={fs:8,L:MSL,lines:r2}; }
   if(!best.lines){ var r3=msBreak(items,6,W,MSL); best={fs:6,L:MSL,lines:r3}; }
   return {fs:best.fs, L:best.L, lines:best.lines, items:items, W:W, H:H, lh:H/best.L};
 }
