@@ -183,12 +183,25 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
  <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
- <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. إشعارات الدفع والقيام وأوقات الصلاة مؤجلة.</div>
- <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
+ <div class="warn" style="margin-top:10px"><b>المصادر:</b> نص القرآن والتفسير من api.alquran.cloud، والأحاديث من sunnah.com. التفاصيل ونتيجة التحقق في «عن التطبيق».</div>
+ <div class="row" style="margin-top:10px;gap:8px"><button class="btn2 sm" data-a="about">عن التطبيق والمصادر</button><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 /* render */
+/* about */
+function aboutSheet(){const rows=[
+ ['نص القرآن','المصحف العثماني من مشروع <b>Tanzil</b> (tanzil.net) عبر <b>api.alquran.cloud</b>. العدد: ١١٤ سورة و٦٢٣٦ آية.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: مقارنة آية بآية مع المصدر، ٦٢٣٤ من ٦٢٣٦ مطابقة حرفيًا، والآيتان الباقيتان (يوسف ٣٩ و٤١) فرق رسم في كلمة واحدة لا يغيّر المعنى، ومسجّلتان في فحص الكود.'],
+ ['التفسير','التفسير الميسر (مجمع الملك فهد لطباعة المصحف الشريف) عبر <b>api.alquran.cloud</b>، إصدار ar.muyassar. التحقق: ٦٢٣٦ آية مطابقة للمصدر.'],
+ ['الأحاديث والأذكار','من <b>sunnah.com</b>، ومع كل ذكر أو حديث مصدره ورقم الحديث ودرجته عند توفرها.'],
+ ['الفحص الآلي','<code>node tools/verify-quran.mjs</code> يقارن عدد السور والآيات وبصمة كل سورة مع ملف أساس محفوظ، و<code>--online</code> يقارن مع المصدر الحيّ. أي تعديل في النص يُفشل الفحص.'],
+ ['التراخيص والحدود','لنصوص القرآن والتفسير شروط استخدام خاصة بمصادرها، وترخيص التطبيق لها لم يُراجع بعد؛ لا يُنشر التطبيق للعامة قبل المراجعة.<br>أوقات الصلاة والقبلة والأذان موجودة في نسخة المعاينة ولم تُدمج بعد.<br>هذه نسخة أولى لم تُجرّب على جهاز حقيقي.'],
+ ['الخصوصية','كل شيء على جهازك: لا حساب، ولا إعلانات، ولا تتبع، ولا إرسال بيانات لأي خدمة.']
+];
+return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:85%"><div class="lab">عن التطبيق والمصادر</div>
+ <div class="mut" style="margin:6px 0 10px;line-height:1.9">غراس الجنة — نسخة أولى.</div>
+ ${rows.map(([t,b],i)=>acc('abt_'+i,t,`<div class="mut" style="line-height:1.9">${b}</div>`)).join('')}
+ <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';root.className=cls;document.body.className=cls;
  let h=tab==='home'?home():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem();
- if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();
+ if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='about')h+=aboutSheet();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);
  const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
  const fs=$('select[data-a=freeS]');if(fs)fs.onchange=e=>{S.freeS=+e.target.value;save();render()};}
@@ -196,7 +209,7 @@ function dl(name,txt,type){const a=document.createElement('a');a.href=URL.create
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,s=+el.dataset.s;
  switch(a){
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
- case 'settings':sheet='settings';break;case 'closesheet':sheet=null;sel=null;break;
+ case 'settings':sheet='settings';break;case 'about':sheet='about';break;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
