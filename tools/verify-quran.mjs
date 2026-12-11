@@ -14,7 +14,7 @@
  * Usage:  node tools/verify-quran.mjs [--online]
  * Exit:   0 pass, 1 fail
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,13 +27,21 @@ const RATE_LIMIT_DELAY_MS = 700;
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
 function readApp() {
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  const marker = 'const DATA=';
+  const dataDir = join(ROOT, "data");
+  const quranPath = join(dataDir, "quran.json");
+  const tafsirPath = join(dataDir, "tafsir.json");
+  if (existsSync(quranPath) && existsSync(tafsirPath)) {
+    const quran = JSON.parse(readFileSync(quranPath, "utf8"));
+    const tafsir = JSON.parse(readFileSync(tafsirPath, "utf8"));
+    return { names: quran.names, pg: quran.pg, aya: quran.aya, tf: tafsir.tf };
+  }
+  const html = readFileSync(join(ROOT, "index.html"), "utf8");
+  const marker = "const DATA=";
   const start = html.indexOf(marker);
-  if (start < 0) throw new Error('const DATA= not found in index.html');
-  const end = html.indexOf('</script>', start);
-  if (end < 0) throw new Error('no </script> after DATA in index.html');
-  const raw = html.slice(start + marker.length, end).replace(/;\s*$/, '');
+  if (start < 0) throw new Error("const DATA= not found in index.html and data/quran.json is missing");
+  const end = html.indexOf("</script>", start);
+  if (end < 0) throw new Error("no </script> after DATA in index.html");
+  const raw = html.slice(start + marker.length, end).replace(/;\s*$/, "");
   return JSON.parse(raw);
 }
 
