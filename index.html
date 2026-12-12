@@ -439,7 +439,7 @@ function quran(){
   <div class="hint" id="mshint"></div>
  </div>`;
 }
-function ayahSheet(){const {s,a}=sel,isStop=S.stop&&S.stop.s===s&&S.stop.a===a,isBm=S.bm.some(b=>b.s===s&&b.a===a);
+function ayahSheet(){const {s,a}=sel,isStop=S.stop&&S.stop.s===s&&S.stop.a===a,isBm=S.bm.some(b=>b.s===s&&b.a===a),isPlay=playing&&playing.s===s&&playing.a===a;
  return `<div class="scrim" data-a="closesheet"></div><div class="sheet"><div class="lab">${NS[s-1]} · الآية ${AD(a)}</div>
  <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="play" data-v="${s}:${a}">${isPlay?'⏹ إيقاف':'▶ تلاوة'}</button><button class="btn2 sm" data-a="rec">القارئ: ${recName(S.rec)}</button></div>
  <div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="btn2 sm" data-a="bm">${isBm?'إزالة الإشارة':'★ إشارة مرجعية'}</button><button class="btn2 sm" data-a="stop">${isStop?'إلغاء الوقوف':'وقفت هنا'}</button><button class="btn2 sm" data-a="copy">نسخ</button>${S.track.ayahs?`<button class="btn2 sm" data-a="memtoggle">${isMem(s,a)?'إلغاء الحفظ':'حفظتها ✓'}</button>`:''}</div>
