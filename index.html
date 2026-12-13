@@ -71,7 +71,7 @@ a.dl{color:var(--gold)}
 #ms.night .pgin{border-color:#242c35}
 #ms .ln{flex:0 0 auto;display:flex;align-items:center;overflow:hidden;width:100%}
 #ms .lnin{white-space:nowrap;transform-origin:100% 50%;display:inline-block}
-#ms .aynum{font-size:.6em;vertical-align:-.02em;padding:0 .13em;margin:0 .03em}#ms #mstitle{font-family:"Noto Naskh Arabic","Scheherazade New",serif;font-size:14px}
+#ms .aynum{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.55em;border:1px solid #b08a3e;border-radius:50%;font-size:.62em;line-height:1;font-family:system-ui,sans-serif;margin:0 .3em 0 .2em;vertical-align:-.16em}#ms #mstitle{font-family:"Noto Naskh Arabic","Scheherazade New",serif;font-size:14px}
 #ms .lnh{width:100%;text-align:center;font-family:"Noto Naskh Arabic","Scheherazade New",serif;font-size:13px;color:#8a6d3b}
 #ms .lnb{width:100%;text-align:center}
 #ms .msnb{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-family:system-ui,sans-serif;font-size:11px;color:#9a8a6a;background:#fffdf7;padding:0 8px;z-index:2}
@@ -712,6 +712,8 @@ var _cv=document.createElement('canvas'), _cx=_cv.getContext('2d');
 function msFont(px){return px+'px "Noto Naskh Arabic","Scheherazade New","Times New Roman",serif'}
 function msW(t,px){_cx.font=msFont(px);return _cx.measureText(t).width}
 function msSpace(px){return msW('\u00a0',px)}
+// the ayah number sits in its own drawn circle, not in the font's zero-width ornament
+function msMark(px){return 1.25*px}
 function msItems(p){
   var out=[], list=pidx()[p]||[];
   for(var k=0;k<list.length;k++){
@@ -731,7 +733,7 @@ function msBreak(items,px,W,L,strict){
   for(i=0;i<n;i++){
     if(items[i].k!=='w'){ w.push(0); continue; }
     var t=items[i].t, k=t.indexOf('\u06DD');
-    w.push(k<0? msW(t,px) : msW(t.slice(0,k),px)+0.6*msW(t.slice(k),px)+0.32*px);
+    w.push(k<0? msW(t,px) : msW(t.slice(0,k),px)+msMark(px));
   }
   var INF=1e18, cost=[], prev=[];
   for(var k=0;k<=L;k++){cost.push(new Array(n+1).fill(INF));prev.push(new Array(n+1).fill(-1));}
@@ -806,7 +808,7 @@ function msPaint(p){
         if(kk<0){ inner.appendChild(document.createTextNode(tt)); }
         else {
           inner.appendChild(document.createTextNode(tt.slice(0,kk)));
-          var mk=document.createElement('span'); mk.className='aynum'; mk.textContent=tt.slice(kk);
+          var mk=document.createElement('span'); mk.className='aynum'; mk.textContent=tt.slice(kk).replace(/\u06DD/g,'');
           inner.appendChild(mk);
         }
       }
