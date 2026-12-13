@@ -83,7 +83,7 @@ const KEY='ghiras_aljannah_v1';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=s=>document.querySelector(s);
 const def={city:'cairo',rec:'ar.alafasy',hijriOff:0,adhRemOn:0,adhRemAm:6,adhRemPm:17,theme:'day',fs:30,ntf:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1,sunrise:0},ntfOn:0,ntfLast:'',role:'child',order:'down',freeS:1,goal:5,wpd:1,wirdPage:1,
- track:{ayahs:1,streak:1,review:1,test:1},mem:{},rev:{},days:{},bm:[],stop:null,sup:null,log:[],adh:{},conf:{}};
+ track:{ayahs:1,streak:1,review:1,test:1},mem:{},rev:{},days:{},bm:[],stop:null,sup:null,log:[],adh:{},conf:{},hfz:{from:1,to:7,reps:3,pause:2,log:{}}};
 let S;try{let raw=localStorage.getItem(KEY);if(!raw){const alt=localStorage.getItem('ghiras_preview_v1');if(alt){raw=alt;localStorage.setItem(KEY,alt)}}S=Object.assign({},def,JSON.parse(raw||'{}'));S.track=Object.assign({},def.track,S.track);S.ntf=Object.assign({},def.ntf,S.ntf||{})}catch(e){S=JSON.parse(JSON.stringify(def))}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const NS=DATA.names,AY=DATA.aya,PG=DATA.pg,TF=DATA.tf;
@@ -432,7 +432,7 @@ function quran(){
  const list=pidx()[page]||[[1,1]], first=list[0];
  const sn=NS[first[0]-1];
  return `<div id="ms" class="${S.theme==='night'?'night':''}">
-  <div class="msbar" id="mstop"><div class="row" style="gap:6px"><button class="btn2 sm" data-a="msjump">☰</button><button class="btn2 sm" data-a="msset">⚙</button></div>
+  <div class="msbar" id="mstop"><div class="row" style="gap:6px"><button class="btn2 sm" data-a="msjump">☰</button><button class="btn2 sm" data-a="msset">⚙</button><button class="btn2 sm" data-a="hfz">حفظ</button></div>
    <div id="mstitle" style="font-weight:700">سورة ${sn} · صفحة ${AD(page)}</div></div>
   <div class="pgbox"><div class="pgin" id="mslines"></div><div class="msnb" id="msnb">${AD(page)}</div></div>
   <div class="msfoot" id="msfoot">${tabs()}</div>
@@ -652,7 +652,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'export':dl('Ghiras-Aljannah-Backup.json',JSON.stringify(S),'application/json');return;
  case 'ayah':sel={s,a:+v};sheet='ayah';loadTafsir();break;
  case 'pg':page=Math.max(1,Math.min(604,page+ +v));sel=null;break;
- case 'msjump':sheet='jump';break;case 'msset':sheet='settings';break;
+ case 'msjump':sheet='jump';break;case 'msset':sheet='settings';break;case 'hfz':hifzOpen();return;
  case 'jump':sheet='jump';break;
  case 'search':sheet='search';break;
  case 'play':{const [ps,pa]=String(v).split(':').map(Number);if(playing&&playing.s===ps&&playing.a===pa){stopAudio();render()}else playAyah(ps,pa);break}
@@ -892,5 +892,98 @@ function msBind(){
   window.addEventListener('resize',function(){ if(document.getElementById('ms')) setTimeout(function(){msPaint(msPage)},60); });
 }
 window.msGo=msGo; window.msToggleTools=msToggleTools; window.msPaint=msPaint; window.msMount=msMount;
+
+/* ===== وضع الحفظ (أمر الشغل #2، البنود ٥–٨) =====
+   البند ٥: تكرار آية أو مقطع بعدد مرات وفاصل.
+   الحفظ والمراجعة المتباعدة (٦ و٧) لسه — الشاشة دي بتسجل الدورات المكتملة في S.hfz.log. */
+var hfzAudio=null, hfzTimer=null, hfzStopFlag=false;
+function hfzCfg(){S.hfz=S.hfz||{from:1,to:7,reps:3,pause:2,log:{}};if(!S.hfz.log)S.hfz.log={};return S.hfz}
+function hfzToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function hfzPageAyahs(){
+  const list=(typeof pidx==='function'?pidx()[msPage]:null)||[];
+  const out=[];
+  list.forEach(([s,a])=>{ if(!out.length||out[out.length-1].s!==s) out.push({s:s,from:a,to:a}); else out[out.length-1].to=a; });
+  if(!out.length) return {s:1,from:1,to:7};
+  return out[0];
+}
+function hifzClose(){hfzStop();const el=document.getElementById('hfz');if(el)el.remove()}
+function hfzStop(){
+  hfzStopFlag=true;
+  if(hfzTimer){clearTimeout(hfzTimer);hfzTimer=null}
+  if(hfzAudio){try{hfzAudio.pause()}catch(e){}hfzAudio=null}
+  const st=document.getElementById('hfzst');if(st)st.textContent='متوقف';
+}
+function hfzStatus(t){const st=document.getElementById('hfzst');if(st)st.textContent=t}
+function hfzCount(){const c=hfzCfg();const k=hfzToday();const n=c.log[k]||0;const el=document.getElementById('hfzn');if(el)el.textContent=AD(n)+' دورة النهاردة'}
+function hifzOpen(){
+  hifzClose();
+  const c=hfzCfg(), r=hfzPageAyahs(), sn=NS[r.s-1];
+  const opts=(sel)=>{
+    let h='';
+    for(let a=r.from;a<=r.to;a++) h+='<option value="'+a+'"'+(a===sel?' selected':'')+'>'+AD(a)+'</option>';
+    return h;
+  };
+  const reps=[1,3,5,10].map(n=>'<button class="btn2 sm'+(c.reps===n?' on':'')+'" data-h="reps" data-n="'+n+'">'+AD(n)+'</button>').join(' ');
+  const pauses=[0,2,4].map(n=>'<button class="btn2 sm'+(c.pause===n?' on':'')+'" data-h="pause" data-n="'+n+'">'+(n?AD(n)+' ث':'بدون')+'</button>').join(' ');
+  const el=document.createElement('div');
+  el.id='hfz';
+  el.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,15,5,.45);display:flex;align-items:flex-end;justify-content:center';
+  el.innerHTML='<div style="background:#fffdf7;color:#2b2350;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-family:system-ui,sans-serif">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+    +'<b style="font-size:16px">وضع الحفظ</b>'
+    +'<button class="btn2 sm" id="hfzx" style="font-size:14px">إغلاق</button></div>'
+    +'<div style="font-size:13px;color:#7a6a4f;margin-bottom:10px">'+sn+' · الآيات '+AD(r.from)+'–'+AD(r.to)+' على الصفحة '+AD(msPage)+'</div>'
+    +'<div style="display:flex;gap:10px;margin-bottom:10px;font-size:13px;align-items:center">'
+    +'<span>من <select id="hfzf" style="font-size:14px;padding:4px">'+opts(c.from)+'</select></span>'
+    +'<span>إلى <select id="hfzt" style="font-size:14px;padding:4px">'+opts(c.to)+'</select></span></div>'
+    +'<div style="font-size:13px;margin-bottom:6px">عدد المرات</div><div style="margin-bottom:10px">'+reps+'</div>'
+    +'<div style="font-size:13px;margin-bottom:6px">الفاصل بين الدورات</div><div style="margin-bottom:12px">'+pauses+'</div>'
+    +'<div style="display:flex;gap:8px;align-items:center">'
+    +'<button class="btn" id="hfzgo" style="flex:1">ابدأ التكرار</button>'
+    +'<button class="btn2" id="hfzstop">إيقاف</button></div>'
+    +'<div style="margin-top:10px;font-size:13px"><b id="hfzst">جاهز</b> · <span id="hfzn"></span></div>'
+    +'<div style="margin-top:6px;font-size:12px;color:#7a6a4f">التلاوة من الإنترنت، وباقي الشاشة بتشتغل أوفلاين.</div>'
+    +'</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',ev=>{
+    if(ev.target===el){hifzClose();return}
+    const b=ev.target.closest('[data-h]');
+    if(b){const k=b.dataset.h;const n=+b.dataset.n;const cfg=hfzCfg();cfg[k]=n;save();hifzOpen();return}
+    if(ev.target.id==='hfzx'){hifzClose();return}
+    if(ev.target.id==='hfzgo'){hfzStart();return}
+    if(ev.target.id==='hfzstop'){hfzStop();return}
+  });
+  el.addEventListener('change',ev=>{
+    const cfg=hfzCfg();
+    if(ev.target.id==='hfzf'){cfg.from=+ev.target.value;if(cfg.to<cfg.from)cfg.to=cfg.from;save();hifzOpen();return}
+    if(ev.target.id==='hfzt'){cfg.to=+ev.target.value;if(cfg.from>cfg.to)cfg.from=cfg.to;save();hifzOpen();return}
+  });
+  hfzCount();
+}
+function hfzStart(){
+  const cfg=hfzCfg(), r=hfzPageAyahs();
+  const from=Math.max(r.from,Math.min(cfg.from,cfg.to)), to=Math.min(r.to,Math.max(cfg.from,cfg.to));
+  const ayahs=[];for(let a=from;a<=to;a++)ayahs.push(a);
+  if(!ayahs.length){hfzStatus('اختار آية واحدة على الأقل');return}
+  hfzStop();hfzStopFlag=false;
+  let round=0, idx=0;
+  const total=cfg.reps;
+  function playOne(){
+    if(hfzStopFlag)return;
+    const a=ayahs[idx];
+    hfzStatus('الدورة '+AD(round+1)+' من '+AD(total)+' · الآية '+AD(a));
+    hfzAudio=new Audio(ayahAudioURL(r.s,a));
+    hfzAudio.onended=()=>{ if(hfzStopFlag)return; idx++; if(idx<ayahs.length){playOne()} else { idx=0; round++; if(round<total){ hfzTimer=setTimeout(playOne, (cfg.pause||0)*1000) } else { hfzDone() } } };
+    hfzAudio.onerror=()=>{hfzStatus('التلاوة محتاجة نت');hfzStop()};
+    const p=hfzAudio.play();
+    if(p&&p.catch)p.catch(()=>{hfzStatus('التلاوة محتاجة نت');hfzStop()});
+  }
+  function hfzDone(){
+    const k=hfzToday();cfg.log[k]=(cfg.log[k]||0)+1;save();hfzCount();
+    hfzStatus('خلصت '+AD(total)+' دورة على '+NS[r.s-1]+' · '+AD(from)+'–'+AD(to));
+  }
+  playOne();
+}
+
 </script>
 </body></html>
