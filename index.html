@@ -707,6 +707,7 @@ function mkSplash(){const d=document.createElement('div');d.id='splash';d.innerH
 render();$('#app').appendChild(mkSplash());loadQuran();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}});let __rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=1;location.reload()})};</script>
 <script src="hifz-review.js"></script>
+<script src="hifz-board.js"></script>
 <script>
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
 var MSL=15, msTools=true, msScale=1, msFS=0;
@@ -970,6 +971,7 @@ function hifzOpen(){
     +'<button class="btn2 sm" id="hfztest" style="flex:0 0 auto">اختبار الحفظ</button></div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">'
     +'<button class="btn2 sm" id="hfzrev" style="flex:1">ورد المراجعة</button>'
+    +'<button class="btn2 sm" id="hfzb" style="flex:0 0 auto">لوحة الحفظ</button>'
     +'<span style="font-size:12px;color:#7a6a4f" id="hfzrevn"></span></div>'
     +'<div style="font-size:12px;color:#7a6a4f;margin-bottom:10px" id="hfzcache">بيتم الفحص…</div>'
     +'<div style="display:flex;gap:8px;align-items:center">'
@@ -987,6 +989,7 @@ function hifzOpen(){
     if(ev.target.id==='hfzdl'){hfzDownload();return}
     if(ev.target.id==='hfztest'){hfzTestOpen(null,r);return}
     if(ev.target.id==='hfzrev'){hfzReviewOpen();return}
+    if(ev.target.id==='hfzb'){hfzBoardOpen();return}
     if(ev.target.id==='hfzgo'){hfzStart();return}
     if(ev.target.id==='hfzstop'){hfzStop();return}
   });
@@ -1053,6 +1056,37 @@ function hfzReviewCount(){
   const n=hfzDueKeys().length;
   el.textContent=n?AD(n)+' آية مستحقة النهاردة':'مفيش مراجعة مستحقة';
   el.style.color=n?'#b03a2e':'#7a6a4f';
+}
+function hfzBoardClose(){const el=document.getElementById('hfzb');if(el)el.remove()}
+function hfzBoardOpen(){
+  hfzBoardClose();
+  const st=(typeof HifzBoard!=='undefined')?HifzBoard.stats(S.hfz&&S.hfz.mem,AY.map(x=>x.length)):{ayahs:0,mastered:0,juzs:0,rows:[]};
+  const total=AY.reduce((n,x)=>n+x.length,0);
+  const due=hfzDueKeys().length;
+  const rows=st.rows.length?st.rows.map(r=>{
+    const pct=Math.min(100,r.pct);
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0e8d6">'
+      +'<div style="flex:0 0 96px;font-size:13.5px">'+NS[r.s-1]+'</div>'
+      +'<div style="flex:1"><div class="bar"><i style="width:'+pct+'%"></i></div></div>'
+      +'<div style="flex:0 0 96px;font-size:12px;color:#7a6a4f;text-align:left">'+AD(r.mem)+'/'+AD(r.total)+' · '+AD(Math.round(r.pct))+'٪</div>'
+      +'</div>';
+  }).join(''):'<div style="font-size:13px;color:#7a6a4f;padding:10px 0">لسه مفيش آيات متقيّمة. ابدأ من «اختبار الحفظ».</div>';
+  const el=document.createElement('div');
+  el.id='hfzb';
+  el.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(20,15,5,.5);display:flex;align-items:flex-end;justify-content:center';
+  el.innerHTML='<div style="background:#fffdf7;color:#2b2350;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-family:system-ui,sans-serif">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font-size:16px">لوحة الحفظ</b><button class="btn2 sm" id="hfzbx">إغلاق</button></div>'
+    +'<div style="font-size:13px;line-height:1.9;margin-bottom:10px">'
+    +'آيات اتقيّمت: <b>'+AD(st.ayahs)+'</b> من '+AD(total)+'<br>'
+    +'آيات متقنة (حافظ): <b>'+AD(st.mastered)+'</b><br>'
+    +'أجزاء فيها حفظ: <b>'+AD(st.juzs)+'</b> من '+AD(30)+'<br>'
+    +'مستحقة للمراجعة النهاردة: <b>'+AD(due)+'</b></div>'
+    +'<div style="font-size:12px;color:#7a6a4f;margin-bottom:4px">نسبة الإتقان لكل سورة (المتقن من آيات السورة)</div>'
+    +rows
+    +'<div style="margin-top:10px;font-size:11.5px;color:#9a8a6a">البيانات على الجهاز بس. نسبة الإتقان = الآيات اللي قيّمتها «حافظ» ÷ آيات السورة.</div>'
+    +'</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click',ev=>{ if(ev.target===el||ev.target.id==='hfzbx') hfzBoardClose(); });
 }
 function hfzReviewOpen(){
   const keys=hfzDueKeys();
