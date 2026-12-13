@@ -896,7 +896,7 @@ window.msGo=msGo; window.msToggleTools=msToggleTools; window.msPaint=msPaint; wi
 /* ===== وضع الحفظ (أمر الشغل #2، البنود ٥–٨) =====
    البند ٥: تكرار آية أو مقطع بعدد مرات وفاصل.
    الحفظ والمراجعة المتباعدة (٦ و٧) لسه — الشاشة دي بتسجل الدورات المكتملة في S.hfz.log. */
-var hfzAudio=null, hfzTimer=null, hfzStopFlag=false;
+var hfzAudio=null, hfzTimer=null, hfzStopFlag=false, hfzKeepMsg=false;
 function hfzCfg(){S.hfz=S.hfz||{from:1,to:7,reps:3,pause:2,log:{}};if(!S.hfz.log)S.hfz.log={};return S.hfz}
 function hfzToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function hfzPageAyahs(){
@@ -906,12 +906,33 @@ function hfzPageAyahs(){
   if(!out.length) return {s:1,from:1,to:7};
   return out[0];
 }
+const HFZAC='ghiras-audio-v1';
+async function hfzCachedOne(s,a){
+  if(!('caches' in window))return false;
+  try{const c=await caches.open(HFZAC);return !!(await c.match(ayahAudioURL(s,a),{ignoreSearch:true}))}catch(e){return false}
+}
+async function hfzCacheInfo(s,from,to){
+  let n=0;for(let a=from;a<=to;a++){if(await hfzCachedOne(s,a))n++}
+  return {cached:n,total:to-from+1};
+}
+async function hfzPrefetch(s,from,to,onStep){
+  const c=await caches.open(HFZAC);let done=0,failed=0;
+  for(let a=from;a<=to;a++){
+    const url=ayahAudioURL(s,a);
+    try{
+      const hit=await c.match(url,{ignoreSearch:true});
+      if(!hit){const res=await fetch(url,{mode:'no-cors'});await c.put(url,res)}
+    }catch(e){failed++}
+    done++;if(onStep)onStep(done,to-from+1,failed);
+  }
+  return {done,failed};
+}
 function hifzClose(){hfzStop();const el=document.getElementById('hfz');if(el)el.remove()}
 function hfzStop(){
   hfzStopFlag=true;
   if(hfzTimer){clearTimeout(hfzTimer);hfzTimer=null}
   if(hfzAudio){try{hfzAudio.pause()}catch(e){}hfzAudio=null}
-  const st=document.getElementById('hfzst');if(st)st.textContent='متوقف';
+  const st=document.getElementById('hfzst');if(st&&!hfzKeepMsg)st.textContent='متوقف';hfzKeepMsg=false;
 }
 function hfzStatus(t){const st=document.getElementById('hfzst');if(st)st.textContent=t}
 function hfzCount(){const c=hfzCfg();const k=hfzToday();const n=c.log[k]||0;const el=document.getElementById('hfzn');if(el)el.textContent=AD(n)+' دورة النهاردة'}
@@ -928,7 +949,7 @@ function hifzOpen(){
   const el=document.createElement('div');
   el.id='hfz';
   el.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,15,5,.45);display:flex;align-items:flex-end;justify-content:center';
-  el.innerHTML='<div style="background:#fffdf7;color:#2b2350;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-family:system-ui,sans-serif">'
+  el.innerHTML='<div style="background:#fffdf7;color:#2b2350;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-family:system-ui,sans-serif">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
     +'<b style="font-size:16px">وضع الحفظ</b>'
     +'<button class="btn2 sm" id="hfzx" style="font-size:14px">إغلاق</button></div>'
@@ -938,6 +959,9 @@ function hifzOpen(){
     +'<span>إلى <select id="hfzt" style="font-size:14px;padding:4px">'+opts(c.to)+'</select></span></div>'
     +'<div style="font-size:13px;margin-bottom:6px">عدد المرات</div><div style="margin-bottom:10px">'+reps+'</div>'
     +'<div style="font-size:13px;margin-bottom:6px">الفاصل بين الدورات</div><div style="margin-bottom:12px">'+pauses+'</div>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">'
+    +'<button class="btn2 sm" id="hfzdl" style="flex:1">حمّل الصفحة للحفظ</button></div>'
+    +'<div style="font-size:12px;color:#7a6a4f;margin-bottom:10px" id="hfzcache">بيتم الفحص…</div>'
     +'<div style="display:flex;gap:8px;align-items:center">'
     +'<button class="btn" id="hfzgo" style="flex:1">ابدأ التكرار</button>'
     +'<button class="btn2" id="hfzstop">إيقاف</button></div>'
@@ -950,6 +974,7 @@ function hifzOpen(){
     const b=ev.target.closest('[data-h]');
     if(b){const k=b.dataset.h;const n=+b.dataset.n;const cfg=hfzCfg();cfg[k]=n;save();hifzOpen();return}
     if(ev.target.id==='hfzx'){hifzClose();return}
+    if(ev.target.id==='hfzdl'){hfzDownload();return}
     if(ev.target.id==='hfzgo'){hfzStart();return}
     if(ev.target.id==='hfzstop'){hfzStop();return}
   });
@@ -959,6 +984,30 @@ function hifzOpen(){
     if(ev.target.id==='hfzt'){cfg.to=+ev.target.value;if(cfg.from>cfg.to)cfg.from=cfg.to;save();hifzOpen();return}
   });
   hfzCount();
+  hfzCheckCache();
+}
+async function hfzCheckCache(){
+  const cfg=hfzCfg(), r=hfzPageAyahs();
+  const from=Math.max(r.from,Math.min(cfg.from,cfg.to)), to=Math.min(r.to,Math.max(cfg.from,cfg.to));
+  const el=document.getElementById('hfzcache'), go=document.getElementById('hfzgo');
+  if(!el)return;
+  const info=await hfzCacheInfo(r.s,from,to);
+  const offline=(typeof navigator!=='undefined'&&navigator.onLine===false);
+  if(info.cached>=info.total){el.textContent='التلاوة محمّلة على الجهاز: '+AD(info.cached)+' من '+AD(info.total)+' آية — الحفظ بيشتغل من غير نت';el.style.color='#1b6e3c';if(go)go.disabled=false}
+  else if(offline){el.textContent='مفيش نت، والتلاوة مش محمّلة ('+AD(info.cached)+' من '+AD(info.total)+' آية). وصّل نت مرة واحدة واضغط «حمّل الصفحة للحفظ».';el.style.color='#b03a2e';if(go)go.disabled=true}
+  else{el.textContent='التلاوة محمّلة: '+AD(info.cached)+' من '+AD(info.total)+' آية — الباقي هيتحمّل أول مرة تتشغّل ويفضل على الجهاز';el.style.color='#7a6a4f';if(go)go.disabled=false}
+}
+async function hfzDownload(){
+  const cfg=hfzCfg(), r=hfzPageAyahs();
+  const from=Math.max(r.from,Math.min(cfg.from,cfg.to)), to=Math.min(r.to,Math.max(cfg.from,cfg.to));
+  const el=document.getElementById('hfzcache');if(!el)return;
+  el.style.color='#7a6a4f';
+  let before=0;try{if(navigator.storage&&navigator.storage.estimate){before=(await navigator.storage.estimate()).usage||0}}catch(e){}
+  const res=await hfzPrefetch(r.s,from,to,(d,t,f)=>{el.textContent='بيتم التحميل: '+AD(d)+' من '+AD(t)+(f?' · فشل '+AD(f):'')});
+  let after=0;try{if(navigator.storage&&navigator.storage.estimate){after=(await navigator.storage.estimate()).usage||0}}catch(e){}
+  const kb=Math.max(0,Math.round((after-before)/1024));
+  el.textContent='خلص التحميل: '+AD(res.done)+' آية'+(res.failed?' · فشل '+AD(res.failed):'')+(kb?' · حوالي '+AD(kb)+' كيلوبايت':'');
+  hfzCheckCache();
 }
 function hfzStart(){
   const cfg=hfzCfg(), r=hfzPageAyahs();
@@ -974,9 +1023,9 @@ function hfzStart(){
     hfzStatus('الدورة '+AD(round+1)+' من '+AD(total)+' · الآية '+AD(a));
     hfzAudio=new Audio(ayahAudioURL(r.s,a));
     hfzAudio.onended=()=>{ if(hfzStopFlag)return; idx++; if(idx<ayahs.length){playOne()} else { idx=0; round++; if(round<total){ hfzTimer=setTimeout(playOne, (cfg.pause||0)*1000) } else { hfzDone() } } };
-    hfzAudio.onerror=()=>{hfzStatus('التلاوة محتاجة نت');hfzStop()};
+    hfzAudio.onerror=()=>{hfzStatus('التلاوة محتاجة نت ومش محمّلة على الجهاز — اضغط «حمّل الصفحة للحفظ» مرة واحدة وانت على نت');hfzKeepMsg=true;hfzStop()};
     const p=hfzAudio.play();
-    if(p&&p.catch)p.catch(()=>{hfzStatus('التلاوة محتاجة نت');hfzStop()});
+    if(p&&p.catch)p.catch(()=>{hfzStatus('التلاوة محتاجة نت ومش محمّلة على الجهاز — اضغط «حمّل الصفحة للحفظ» مرة واحدة وانت على نت');hfzKeepMsg=true;hfzStop()});
   }
   function hfzDone(){
     const k=hfzToday();cfg.log[k]=(cfg.log[k]||0)+1;save();hfzCount();
