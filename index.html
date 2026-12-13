@@ -966,7 +966,7 @@ function hifzOpen(){
     +'<button class="btn" id="hfzgo" style="flex:1">ابدأ التكرار</button>'
     +'<button class="btn2" id="hfzstop">إيقاف</button></div>'
     +'<div style="margin-top:10px;font-size:13px"><b id="hfzst">جاهز</b> · <span id="hfzn"></span></div>'
-    +'<div style="margin-top:6px;font-size:12px;color:#7a6a4f">التلاوة من الإنترنت، وباقي الشاشة بتشتغل أوفلاين.</div>'
+    +'<div style="margin-top:6px;font-size:12px;color:#7a6a4f" id="hfzfoot">بيتم فحص التلاوة…</div>'
     +'</div>';
   document.body.appendChild(el);
   el.addEventListener('click',ev=>{
@@ -993,9 +993,20 @@ async function hfzCheckCache(){
   if(!el)return;
   const info=await hfzCacheInfo(r.s,from,to);
   const offline=(typeof navigator!=='undefined'&&navigator.onLine===false);
-  if(info.cached>=info.total){el.textContent='التلاوة محمّلة على الجهاز: '+AD(info.cached)+' من '+AD(info.total)+' آية — الحفظ بيشتغل من غير نت';el.style.color='#1b6e3c';if(go)go.disabled=false}
-  else if(offline){el.textContent='مفيش نت، والتلاوة مش محمّلة ('+AD(info.cached)+' من '+AD(info.total)+' آية). وصّل نت مرة واحدة واضغط «حمّل الصفحة للحفظ».';el.style.color='#b03a2e';if(go)go.disabled=true}
-  else{el.textContent='التلاوة محمّلة: '+AD(info.cached)+' من '+AD(info.total)+' آية — الباقي هيتحمّل أول مرة تتشغّل ويفضل على الجهاز';el.style.color='#7a6a4f';if(go)go.disabled=false}
+  const foot=document.getElementById('hfzfoot');
+  if(info.cached>=info.total){
+    el.textContent='التلاوة محمّلة على الجهاز: '+AD(info.cached)+' من '+AD(info.total)+' آية';el.style.color='#1b6e3c';if(go)go.disabled=false;
+    if(foot){foot.textContent='التلاوة على الجهاز — الحفظ بيشتغل من غير نت.';foot.style.color='#1b6e3c'}
+  } else if(offline){
+    el.textContent='مفيش نت، والتلاوة مش محمّلة ('+AD(info.cached)+' من '+AD(info.total)+' آية).';el.style.color='#b03a2e';if(go)go.disabled=true;
+    if(foot){foot.textContent='مفيش نت: وصّل الشبكة مرة واحدة واضغط «حمّل الصفحة للحفظ» عشان تشتغل أوفلاين بعد كده.';foot.style.color='#b03a2e'}
+  } else if(info.cached>0){
+    el.textContent='محمّل جزئيًا: '+AD(info.cached)+' من '+AD(info.total)+' آية';el.style.color='#7a6a4f';if(go)go.disabled=false;
+    if(foot){foot.textContent='جزء من التلاوة محمّل، والباقي هيتحمّل أول مرة تتشغّل ويفضل على الجهاز. حمّل الصفحة عشان تشتغل من غير نت.';foot.style.color='#7a6a4f'}
+  } else {
+    el.textContent='التلاوة لسه مش محمّلة (٠ من '+AD(info.total)+' آية)';el.style.color='#7a6a4f';if(go)go.disabled=false;
+    if(foot){foot.textContent='التلاوة لسه مش محمّلة على الجهاز — محتاجة نت أول مرة، أو اضغط «حمّل الصفحة للحفظ» قبل ما تنزل من غير شبكة.';foot.style.color='#7a6a4f'}
+  }
 }
 async function hfzDownload(){
   const cfg=hfzCfg(), r=hfzPageAyahs();
