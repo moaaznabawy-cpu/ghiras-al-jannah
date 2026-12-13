@@ -960,7 +960,8 @@ function hifzOpen(){
     +'<div style="font-size:13px;margin-bottom:6px">عدد المرات</div><div style="margin-bottom:10px">'+reps+'</div>'
     +'<div style="font-size:13px;margin-bottom:6px">الفاصل بين الدورات</div><div style="margin-bottom:12px">'+pauses+'</div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">'
-    +'<button class="btn2 sm" id="hfzdl" style="flex:1">حمّل الصفحة للحفظ</button></div>'
+    +'<button class="btn2 sm" id="hfzdl" style="flex:1">حمّل الصفحة للحفظ</button>'
+    +'<button class="btn2 sm" id="hfztest" style="flex:0 0 auto">اختبار الحفظ</button></div>'
     +'<div style="font-size:12px;color:#7a6a4f;margin-bottom:10px" id="hfzcache">بيتم الفحص…</div>'
     +'<div style="display:flex;gap:8px;align-items:center">'
     +'<button class="btn" id="hfzgo" style="flex:1">ابدأ التكرار</button>'
@@ -975,6 +976,7 @@ function hifzOpen(){
     if(b){const k=b.dataset.h;const n=+b.dataset.n;const cfg=hfzCfg();cfg[k]=n;save();hifzOpen();return}
     if(ev.target.id==='hfzx'){hifzClose();return}
     if(ev.target.id==='hfzdl'){hfzDownload();return}
+    if(ev.target.id==='hfztest'){hfzTestOpen();return}
     if(ev.target.id==='hfzgo'){hfzStart();return}
     if(ev.target.id==='hfzstop'){hfzStop();return}
   });
@@ -1019,6 +1021,76 @@ async function hfzDownload(){
   const kb=Math.max(0,Math.round((after-before)/1024));
   el.textContent='خلص التحميل: '+AD(res.done)+' آية'+(res.failed?' · فشل '+AD(res.failed):'')+(kb?' · حوالي '+AD(kb)+' كيلوبايت':'');
   hfzCheckCache();
+}
+
+/* البند ٦: اختبار الحفظ — إخفاء تدريجي وتقييم ذاتي */
+function hfzStripDiac(t){return String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')}
+function hfzLevelText(txt,lvl){
+  if(lvl===0)return txt;
+  return hfzStripDiac(txt).split(/\s+/).filter(Boolean).map(w=>{
+    if(lvl===1)return w.charAt(0)+'…';
+    return '▭';
+  }).join(' ');
+}
+function hfzTestClose(){const el=document.getElementById('hfzt');if(el)el.remove()}
+function hfzTestOpen(){
+  hfzTestClose();
+  const cfg=hfzCfg(), r=hfzPageAyahs();
+  const from=Math.max(r.from,Math.min(cfg.from,cfg.to)), to=Math.min(r.to,Math.max(cfg.from,cfg.to));
+  const ayahs=[];for(let a=from;a<=to;a++)ayahs.push(a);
+  if(!ayahs.length)return;
+  S.hfz.mem=S.hfz.mem||{};
+  let idx=0, lvl=1, revealed=false;
+  const el=document.createElement('div');
+  el.id='hfzt';
+  el.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(20,15,5,.5);display:flex;align-items:flex-end;justify-content:center';
+  el.innerHTML='<div style="background:#fffdf7;color:#2b2350;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-family:system-ui,sans-serif">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-size:16px">اختبار الحفظ</b><button class="btn2 sm" id="hfztx">إغلاق</button></div>'
+    +'<div style="font-size:12px;color:#7a6a4f;margin-bottom:8px" id="hfzti"></div>'
+    +'<div id="hfztlvl" style="margin-bottom:10px"></div>'
+    +'<div id="hfztxt" style="font-size:22px;line-height:2;text-align:right;min-height:90px;padding:10px;border:1px solid #e8dcc0;border-radius:10px;background:#fff"></div>'
+    +'<div style="display:flex;gap:8px;margin:10px 0">'
+    +'<button class="btn2 sm" id="hfztrv">اكشف</button>'
+    +'<button class="btn2 sm" id="hfztpv">الآية السابقة</button>'
+    +'<button class="btn2 sm" id="hfztnx">الآية التالية</button></div>'
+    +'<div style="font-size:13px;margin-bottom:6px">قيّم نفسك</div>'
+    +'<div style="display:flex;gap:8px">'
+    +'<button class="btn" id="hfzth" style="flex:1">حافظ</button>'
+    +'<button class="btn2" id="hfztm" style="flex:1">متردد</button>'
+    +'<button class="btn2" id="hfztn" style="flex:1">ناسي</button></div>'
+    +'<div style="margin-top:10px;font-size:13px" id="hfztp"></div>'
+    +'</div>';
+  document.body.appendChild(el);
+
+  function renderTest(){
+    const a=ayahs[idx], key=r.s+':'+a;
+    const rec=S.hfz.mem[key];
+    document.getElementById('hfzti').textContent=NS[r.s-1]+' · الآية '+AD(a)+' ('+AD(idx+1)+' من '+AD(ayahs.length)+')';
+    const lv=[['كامل',0],['أول حرف',1],['مخفي',2]].map(([n,v])=>'<button class="btn2 sm'+(lvl===v?' on':'')+'" data-tl="'+v+'">'+n+'</button>').join(' ');
+    document.getElementById('hfztlvl').innerHTML=lv;
+    const txt=AY[r.s-1][a-1];
+    document.getElementById('hfztxt').textContent=revealed?txt:hfzLevelText(txt,lvl);
+    const done=ayahs.filter(x=>S.hfz.mem[r.s+':'+x]).length;
+    document.getElementById('hfztp').textContent='اتقيّم: '+AD(done)+' من '+AD(ayahs.length)+(rec?' · آخر تقييم: '+(rec.r==='h'?'حافظ':rec.r==='m'?'متردد':'ناسي'):'');
+  }
+  function rate(kind){
+    const a=ayahs[idx], key=r.s+':'+a;
+    S.hfz.mem[key]={r:kind,lvl:lvl,ts:Date.now(),s:r.s,a:a};
+    save();renderTest();
+  }
+  el.addEventListener('click',ev=>{
+    if(ev.target===el){hfzTestClose();return}
+    const tl=ev.target.closest('[data-tl]');
+    if(tl){lvl=+tl.dataset.tl;revealed=false;renderTest();return}
+    if(ev.target.id==='hfztx'){hfzTestClose();return}
+    if(ev.target.id==='hfztrv'){revealed=!revealed;renderTest();return}
+    if(ev.target.id==='hfztnx'){idx=Math.min(ayahs.length-1,idx+1);revealed=false;renderTest();return}
+    if(ev.target.id==='hfztpv'){idx=Math.max(0,idx-1);revealed=false;renderTest();return}
+    if(ev.target.id==='hfzth'){rate('h');return}
+    if(ev.target.id==='hfztm'){rate('m');return}
+    if(ev.target.id==='hfztn'){rate('n');return}
+  });
+  renderTest();
 }
 function hfzStart(){
   const cfg=hfzCfg(), r=hfzPageAyahs();
