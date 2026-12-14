@@ -169,6 +169,7 @@ function dueList(){const t=dayNo(today()),o=[];for(const s in S.rev){const r=S.r
 const OPEN={mpath:1,mgrid:1,aset_track:1};
 function acc(id,title,inner,cls){const o=OPEN[id];return `<div class="acc ${o?'o':''} ${cls||''}"><div class="ah" data-a="acc" data-v="${id}"><span>${title}</span><span class="ch">⌄</span></div><div class="ab">${inner}</div></div>`}
 let tab='home',sub=null,sheet=null,sel=null,page=1,tabAdh=null,test={show:false},supOn=false,msg='';
+let pendingImp=null;
 const ico={home:'⌂',pr:'◷',q:'ق',ad:'☀',dua:'❁',nw:'✦',mem:'◆'};
 function topbar(t,sub2,right){return `<div class="top"><div><h1>${t}</h1>${sub2?`<p>${sub2}</p>`:''}</div><div class="row">${right||''}<div class="ib" data-a="settings">⚙</div></div></div>`}
 function tabs(){const T=[['home','الرئيسية'],['pr','الصلاة'],['q','القرآن'],['ad','الأذكار'],['dua','الدعاء والرجاء']];return `<div class="tabs">${T.map(([k,n])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${ico[k]}</i>${n}</div>`).join('')}</div>`}
@@ -560,8 +561,8 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  <div class="row sp" style="margin:8px 0"><span>حجم خط القرآن ${AD(S.fs)}</span><span class="row"><button class="btn2 sm" data-a="fs" data-v="-2">A−</button><button class="btn2 sm" data-a="fs" data-v="2">A+</button></span></div>
  <div class="row sp" style="margin:8px 0"><span>الورد: ${AD(S.wpd)} صفحة يوميًا</span><span class="row"><button class="btn2 sm" data-a="wpd" data-v="-1">−</button><button class="btn2 sm" data-a="wpd" data-v="1">+</button></span></div>
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
- ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
- <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
+ ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0;gap:6px;flex-wrap:wrap"><button class="btn2 sm" data-a="export">تصدير ملف</button><label class="btn2 sm">استيراد ملف<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+ <div class="mut">التقدم محفوظ في هذا المتصفح لوحده. التصدير بينزّل ملف على جهازك، والاستيراد بيقراه من غير أي إنترنت. قبل ما يستورد بيعرضلك اللي في الملف واللي عندك، وتختار دمج أو استبدال.</div>`)}
  ${acc('aset_adh','تنبيه الأذكار',`<div class="row sp" style="padding:6px 0"><span>التنبيه</span><button class="btn${S.adhRemOn?'':'2'} sm" data-a="adhrem" data-v="on">${S.adhRemOn?'مفعّل':'متوقف'}</button></div>
 <div class="row sp" style="padding:6px 0"><span>الصباح ${AD(S.adhRemAm)}:٠٠</span><span class="row"><button class="btn2 sm" data-a="adhremh" data-v="am:-1">−</button><button class="btn2 sm" data-a="adhremh" data-v="am:1">+</button></span></div>
 <div class="row sp" style="padding:6px 0"><span>المساء ${AD(S.adhRemPm)}:٠٠</span><span class="row"><button class="btn2 sm" data-a="adhremh" data-v="pm:-1">−</button><button class="btn2 sm" data-a="adhremh" data-v="pm:1">+</button></span></div>
@@ -572,6 +573,16 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
 /* render */
 const BANNER='<div style="flex:0 0 auto;background:#7a1f1f;color:#fff6e6;font-size:11.5px;font-weight:700;text-align:center;padding:6px 10px;line-height:1.5">مسودة — النصوص والأرقام طوبقت على مصادرها المذكورة، ولم تُراجع من أهل العلم بعد</div>';
 /* about */
+function ar(t){return String(t).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])}
+function importSheet(){
+ const p=pendingImp, s=HifzBackup.summary(p?p.state:{}), cur=HifzBackup.summary(S);
+ const row=(k,v)=>`<div class="row sp" style="padding:5px 0"><span>${k}</span><b>${v}</b></div>`;
+ return `<div class="scrim" data-a="closesheet"></div><div class="sheet"><div class="lab">استيراد نسخة احتياطية</div>
+  <div class="mut" style="margin:6px 0 8px">${p&&p.legacy?'ملف قديم اتصدّر من نسخة سابقة.':'ملف نسخة احتياطية من غراس الجنة.'}${p&&p.at?' تاريخ التصدير: '+ar(p.at.slice(0,10)):''}</div>
+  <div class="lab2">اللي في الملف</div>${row('آيات محفوظة',AD(s.ayahs))}${row('منها متقنة',AD(s.mastered))}${row('أيام مراجعة',AD(s.reviewDays))}${row('آخر يوم مراجعة',s.lastDay?ar(s.lastDay):'—')}
+  <div class="lab2" style="margin-top:8px">اللي عندك دلوقتي</div>${row('آيات محفوظة',AD(cur.ayahs))}${row('أيام مراجعة',AD(cur.reviewDays))}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" data-a="impmerge">ادمج مع اللي عندي</button><button class="btn2 sm" data-a="impreplace">استبدل كل حاجة</button><button class="btn2 sm" data-a="closesheet">إلغاء</button></div>
+  <div class="mut" style="margin-top:8px">الدمج بياخد الأكبر من الاتنين وما بينقصش أي تقدّم عندك. الاستبدال بيمسح اللي عندك ويحط اللي في الملف بالظبط.</div></div>`}
 function aboutSheet(){const rows=[
  ['نص القرآن','المصحف العثماني من مشروع <b>Tanzil</b> (tanzil.net) عبر <b>api.alquran.cloud</b>. العدد: ١١٤ سورة و٦٢٣٦ آية.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: مقارنة آية بآية مع المصدر، ٦٢٣٤ من ٦٢٣٦ مطابقة حرفيًا، والآيتان الباقيتان (يوسف ٣٩ و٤١) فرق رسم في كلمة واحدة لا يغيّر المعنى، ومسجّلتان في فحص الكود.'],
  ['التفسير','التفسير الميسر (مجمع الملك فهد لطباعة المصحف الشريف) عبر <b>api.alquran.cloud</b>، إصدار ar.muyassar. التحقق: ٦٢٣٦ آية مطابقة للمصدر.'],
@@ -589,11 +600,11 @@ return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="m
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';root.className=cls;document.body.className=cls;
  let h=BANNER+(tab==='home'?home():tab==='pr'?prayerTab():tab==='dua'?duaTab():tab==='q'?quran():tab==='ad'?adhkar():tab==='nw'?nawawi():mem());
- if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();else if(sheet==='about')h+=aboutSheet();else if(sheet==='search')h+=searchSheet();else if(sheet==='hijri')h+=hijriSheet();
+ if(sheet==='ayah'&&sel)h+=ayahSheet();else if(sheet==='jump')h+=jumpSheet();else if(sheet==='settings')h+=settings();else if(sheet==='prayer')h+=prayerSheet();else if(sheet==='about')h+=aboutSheet();else if(sheet==='search')h+=searchSheet();else if(sheet==='hijri')h+=hijriSheet();else if(sheet==='imp')h+=importSheet();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);const onseg=$('.seg .on');if(onseg&&onseg.parentElement&&onseg.parentElement.scrollWidth>onseg.parentElement.clientWidth+4)onseg.scrollIntoView({block:'nearest',inline:'center'});
  const sq=$('#sq');if(sq){sq.oninput=()=>{srchQ=sq.value;const box=$('#sres');if(box)box.innerHTML=searchResults(srchQ)};sq.focus()}
  if(tab==='q'){msMount();}
- const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
+ const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const p=HifzBackup.parse(r.result);if(!p.ok){toast(p.error||'ملف غير صالح');return}pendingImp=p;sheet='imp';render()};r.readAsText(f)};
  const fs=$('select[data-a=freeS]');if(fs)fs.onchange=e=>{S.freeS=+e.target.value;save();render()};
   const pc=$('select[data-a=pcity]');if(pc)pc.onchange=e=>{S.city=e.target.value;save();render()};}
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type||'text/plain'}));a.download=name;a.click()}
@@ -650,7 +661,9 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
- case 'export':dl('Ghiras-Aljannah-Backup.json',JSON.stringify(S),'application/json');return;
+ case 'export':{const b=HifzBackup.make(S);dl('Ghiras-Aljannah-Backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(b,null,1),'application/json');toast('اتصدّرت نسخة احتياطية');return}
+ case 'impmerge':{if(pendingImp){S=HifzBackup.merge(S,pendingImp.state);save();pendingImp=null;sheet=null;toast('اتدمجت النسخة، ومافيش تقدّم اتشال')}return}
+ case 'impreplace':{if(pendingImp){S=HifzBackup.replace(def,pendingImp.state);save();pendingImp=null;sheet=null;toast('اتستبدلت الحالة بالنسخة')}return}
  case 'ayah':sel={s,a:+v};sheet='ayah';loadTafsir();break;
  case 'pg':page=Math.max(1,Math.min(604,page+ +v));sel=null;break;
  case 'msjump':sheet='jump';break;case 'msset':sheet='settings';break;case 'hfz':hifzOpen();return;
@@ -708,6 +721,7 @@ render();$('#app').appendChild(mkSplash());loadQuran();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}});let __rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=1;location.reload()})};</script>
 <script src="hifz-review.js"></script>
 <script src="hifz-board.js"></script>
+<script src="hifz-backup.js"></script>
 <script>
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
 var MSL=15, msTools=true, msScale=1, msFS=0;
