@@ -405,12 +405,28 @@ setInterval(tickCnt,1000);setInterval(nfTick,20000);
 try{if(nfState()==='granted')S.ntfOn=1}catch(e){}
 
 /* HOME */
+function wirdCard(){
+ if(!dataReady) return '';
+ const due=dueList().sort((a,b)=>a-b);
+ const ayat=due.reduce((n,s)=>n+AY[s-1].length,0);
+ const d=day(), goal=Math.max(1,S.goal||5), newToday=Math.min(goal,d.ay||0);
+ const pct=Math.round(newToday/goal*100);
+ const list=due.slice(0,4).map(s=>NS[s-1]+' <span class="mut">('+AD(S.rev[s].box)+')</span>').join(' · ')+(due.length>4?' · +'+AD(due.length-4):'');
+ return `<div class="card">
+  <div class="row sp"><div class="lab">ورد النهارده</div><div class="mut">${due.length?AD(due.length)+' سورة · '+AD(ayat)+' آية':'مفيش مراجعة مستحقة'}</div></div>
+  ${due.length?`<div style="margin-top:6px;line-height:1.9">${list}</div>`:`<div class="mut" style="margin-top:6px">جدول المراجعة مش لاقي حاجة النهاردة — كمّل حفظك وارجع بكرة.</div>`}
+  <div class="bar" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+  <div class="mut" style="margin-top:6px">حفظ جديد: ${AD(newToday)} من ${AD(goal)} آية · الرقم جنب السورة = صندوق المراجعة</div>
+  <div class="row" style="margin-top:10px">${due.length?`<button class="btn sm" data-a="tab" data-v="mem" data-s="rev">راجع ${AD(due.length)}</button>`:''}<button class="btn2 sm" data-a="tab" data-v="mem">كمّل حفظك</button></div>
+ </div>`;
+}
 function home(){
  const t=dataReady?nextTarget():null,st=dataReady?streak():0,w=last7(),dd=day(),due=dataReady?dueList().length:0;
  const win=adhWin();
  const ts=!dataReady?'بيتم تحميل بيانات المصحف…':t?`${NS[t.s-1]} · الآيات ${t.a.map(AD).join('، ')}`:'لا يوجد هدف حفظ حالي';
  return topbar('السلام عليكم','<span class="wm">غراس الجنة</span>')+`<div class="body">
  <div class="hero"><div style="font-size:12px;color:#e8cd85">هدف الحفظ اليوم</div><div style="font-size:18px;margin:8px 0 12px;line-height:1.7">${ts}</div><button class="btn" data-a="tab" data-v="mem">افتح الحفظ</button></div>
+ ${wirdCard()}
  <div class="card row sp" id="pcard">${prayerCardInner()}</div>
  <div class="card row sp"><div><div class="lab">${win==='am'?'أذكار الصباح · الآن':win==='pm'?'أذكار المساء · الآن':'الأذكار'}</div><div class="mut">الصباح: من الفجر للشروق · المساء: من العصر للمغرب (تقريبي)</div></div><button class="btn2 sm" data-a="tab" data-v="ad">افتح</button></div>
  ${hijriCard()}
@@ -418,7 +434,6 @@ function home(){
  ${S.stop?`<div class="card row sp"><div><div class="lab">أكمل من حيث توقفت</div><div>${NS[S.stop.s-1]} · الآية ${AD(S.stop.a)}</div></div><button class="btn2 sm" data-a="resume">متابعة</button></div>`:''}
  ${acc('hday','حديث اليوم',(()=>{const x=DATA.ad[Math.floor(Date.now()/864e5)%DATA.ad.length];return `<div class="mut">رواه ${x.bk} · الرقم في sunnah.com: ${AD(x.n)}</div><div class="hd" style="font-size:18px;margin-top:6px">${hl(x.t)}</div>`})())}
  ${S.track.streak?`<div class="card"><div class="lab">سلسلتك · ${AD(st)} ${st===1?'يوم':'أيام'}</div><div class="dots" style="margin-top:6px">${w.map(x=>`<i class="${x?'d':''}"></i>`).join('')}</div><div class="mut" style="margin-top:6px">اليوم: ${AD(dd.ay)} آية حفظًا · ${AD(dd.ad)} ذكرًا · الهدف ${AD(S.goal)} آيات</div></div>`:''}
- ${S.track.review&&due?`<div class="card row sp"><div><div class="lab">مراجعة مستحقة</div><div>${AD(due)} سور تنتظر المراجعة</div></div><button class="btn2 sm" data-a="tab" data-v="mem" data-s="rev">راجع</button></div>`:''}
  </div>`+tabs()}
 /* QURAN */
 function pageAyahs(p){const o=[];for(let s=1;s<=114;s++)for(let a=1;a<=AY[s-1].length;a++)if(PG[s-1][a-1]===p)o.push([s,a]);return o}
