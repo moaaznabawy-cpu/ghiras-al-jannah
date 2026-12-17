@@ -886,7 +886,9 @@ function msFit(p,maxFs){
   var items=msItems(p), LH=1.52, i;
   var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
   var cap=function(fs){ var L=Math.floor(H/(LH*fs)); if(L>MSL)L=MSL; if(L<1)L=1; return L; };
+  var need=0; for(i=0;i<items.length;i++){ if(items[i].k==='w') need++; }
   var hi=Math.min(150, H/LH), lo=6, best=null; if(maxFs&&maxFs<hi) hi=maxFs;
+  if(need>=45) hi=Math.min(hi, H/(LH*MSL));
   for(i=0;i<30;i++){
     var mid=(lo+hi)/2, L=cap(mid);
     var r=msBreak(items,mid,W,L,strict);
