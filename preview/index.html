@@ -53,7 +53,7 @@ html,body{height:100%;background:#e9e3d3;font-family:"Trebuchet MS",Calibri,"Not
 .dots{display:flex;gap:6px}.dots i{width:22px;height:26px;border-radius:11px 11px 3px 3px;border:1px solid var(--line)}.dots i.d{background:linear-gradient(160deg,#ecd592,#b58a38);border-color:var(--gold)}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1.5px solid var(--gold);border-radius:22px 22px 0 0;padding:12px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2);z-index:5}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:4}
-.hd{font-family:AH,"Amiri",serif;line-height:2.1;font-size:20px;text-align:right}.hd b{background:rgba(166,124,46,.2);font-weight:400;border-radius:6px;padding:0 2px}
+.hd{font-family:AH,"Amiri",serif;line-height:2.1;font-size:20px;text-align:right;text-wrap:balance}.hd b{background:rgba(166,124,46,.2);font-weight:400;border-radius:6px;padding:0 2px}
 .ban{text-align:center;font-family:HF,AQ,serif;font-size:24px;color:var(--gold);border:1.2px solid var(--gold);border-radius:6px 24px 6px 24px;padding:4px;margin:10px 4px}
 .basm{text-align:center;font-family:HF,AQ,serif;color:var(--ink);margin:4px 0}
 .inp{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px;font-size:15px;font-family:inherit;direction:rtl}
@@ -494,7 +494,10 @@ const RAMP=[
     steps:['حدد حاجة واحدة في سلوكك تحاول تسيبها الشهر ده.','اربطها بالصيام نفسه، مش بالشهر كمناسبة.']},
    {id:'s5',t:'وقت الصيام',ay:[2,187],d:'من الفجر لحد الليل',
     ex:'الآية بتحدد وقت الصيام: من الفجر لحد الليل، وإن الأكل والشرب حلال لحد ما يتبيّن الفجر.',
-    steps:['اتأكد من مواقيت الفجر والمغرب لمدينتك من شاشة الصلاة.','خلي السحور قبل الفجر بوقت كافي.']}]},
+    steps:['اتأكد من مواقيت الفجر والمغرب لمدينتك من شاشة الصلاة.','خلي السحور قبل الفجر بوقت كافي.']},
+    {id:"s6",t:"السحور بركة",had:"1923",q:"تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً",d:"آخره سنة، والبركة في فعله مش في كميته",ex:"السحور مش وجبة كبيرة؛ البركة في أصل الفعل. لو مش قادر تاكل، كفاية ماء أو تمر.",steps:["حدّد وقت ثابت للسحور قبل الفجر، ولو ٢٠ دقيقة.","خلّيه خفيف: ماء وتمر أو زبادي، مش وجبة تقيلة."]},
+    {id:"s7",t:"تعجيل الفطر",had:"1957",q:"لاَ يَزَالُ النَّاسُ بِخَيْرٍ مَا عَجَّلُوا الْفِطْرَ",d:"متأخّرش الفطر بعد ما الشمس تغرب",ex:"الخير معلّق بالتعجيل: أول ما تتأكد الشمس غربت، أفطر. والتأخير مش زيادة أجر.",steps:["اعتمد ميعاد المغرب من التطبيق، مش من تقويم ورقي.","أفطر على تمر أو ماء قبل ما تصلي المغرب."]},
+    {id:"s8",t:"دعاء الإفطار",had:"2357",col:"abudawud",src:"سنن أبي داود ٢٣٥٧ (حسن — الألباني)",q:"ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الأَجْرُ إِنْ شَاءَ اللَّهُ",d:"تقولها بعد ما تفطر",ex:"الدعاء بيقول إن العطش راح والأجر ثبت؛ فمحلّه بعد الفطر، مش قبله.",steps:["احفظها وردّدها بعد أول لقمة.","لو نسيت، قولها بعد الفطر ولو متأخر."]}]},
  {id:'quran',g:'القرآن',sub:'شهر القرآن',items:[
    {id:'q1',t:'شهر القرآن',ay:[2,185],d:'ليه القرآن في رمضان',
     ex:'رمضان هو الشهر اللي نزل فيه القرآن، فطبيعي إن الورد القرآني يبقى أكبر فيه.',
@@ -515,7 +518,8 @@ const RAMP=[
     steps:['شوف لو تقدر تفرّغ ليلة أو ساعات في المسجد.','رتّب شغلك وبيتك قبل العشر، مش فيها.']},
    {id:'a3',t:'ليلة القدر خير من ألف شهر',ay:[97,3],d:'قيمة الليلة',
     ex:'الليلة دي خير من ألف شهر، يعني أكتر من ٨٣ سنة.',
-    steps:['علّم الليالي الوترية من العشر.','حضّر دعاء واحد تقوله في الليالي دي.']}]},
+    steps:['علّم الليالي الوترية من العشر.','حضّر دعاء واحد تقوله في الليالي دي.']},
+    {id:"a4",t:"من قام ليلة القدر إيمانًا واحتسابًا",had:"1901",q:"مَنْ قَامَ لَيْلَةَ الْقَدْرِ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ …",qcut:1,d:"القيام في العشر، من غير تعيين ليلة",ex:"النص بيقول «مَن قام ليلة القدر»؛ والطريق ليها تحرّي الوتر في العشر الأواخر، مش تعيين ليلة بعينها.",steps:["خصّص قيام كل ليلة وترية في العشر.","لو مش قادر تقوم الليل كله، صلّي ركعتين ولو قصيرتين."]}]},
  {id:'fitr',g:'زكاة الفطر',sub:'حكم · مسودة',items:[
    {id:'f1',t:'زكاة الفطر: النص',had:'1503',draft:true,d:'النص ووقته',
     q:'فَرَضَ رَسُولُ اللَّهِ صلى الله عليه وسلم زَكَاةَ الْفِطْرِ صَاعًا مِنْ تَمْرٍ، أَوْ صَاعًا مِنْ شَعِيرٍ، عَلَى الْعَبْدِ وَالْحُرِّ، وَالذَّكَرِ وَالأُنْثَى، وَالصَّغِيرِ وَالْكَبِيرِ مِنَ الْمُسْلِمِينَ، وَأَمَرَ بِهَا أَنْ تُؤَدَّى قَبْلَ خُرُوجِ النَّاسِ إِلَى الصَّلاَةِ',
@@ -531,10 +535,10 @@ const ITF={one:'عنوان واحد',two:'عنوانين',few:'عناوين',man
 const BAB={one:'باب واحد',two:'بابين',few:'أبواب',many:'بابًا'};
 const DKR={one:'ذكر واحد',two:'ذكرين',few:'أذكار',many:'ذكرًا'};
 function arPlural(n,f){n=Math.abs(n);return n===1?f.one:n===2?f.two:(n>=3&&n<=10)?f.few:f.many}
-function ramRef(it){return it.had?'صحيح البخاري '+AD(it.had):it.ay?'سورة '+NS[it.ay[0]-1]+' · الآية '+AD(it.ay[1]):''}
+function ramRef(it){return it.src?it.src:it.had?'صحيح البخاري '+AD(it.had):it.ay?'سورة '+NS[it.ay[0]-1]+' · الآية '+AD(it.ay[1]):''}
 function ramCrumb(extra){const p=[{k:'sections',n:'الأقسام'},{k:'ram',n:'استعداد لرمضان'}].concat(extra||[]);return p.length>3?p.slice(1):p}
 function ramCards(it){let h='';
- if(it.had)h+=`<div class="card"><div class="lab">الحديث</div><div class="hd" style="margin-top:6px">${it.q}</div><div class="mut" style="margin-top:8px">المصدر: صحيح البخاري ${AD(it.had)} · <a href="https://sunnah.com/bukhari:${it.had}" target="_blank" rel="noopener" style="color:var(--gold)">sunnah.com ↗</a></div></div>`;
+ if(it.had){const _src=it.src||('صحيح البخاري '+AD(it.had)),_col=it.col||'bukhari';h+=`<div class="card"><div class="lab">الحديث</div><div class="hd" style="margin-top:6px">${it.q}</div>${it.qcut?'<div class="mut" style="margin-top:4px;font-size:11.5px">النص مقتطف، وباقيه في المصدر</div>':''}<div class="mut" style="margin-top:8px">المصدر: ${_src} · <a href="https://sunnah.com/${_col}:${it.had}" target="_blank" rel="noopener" style="color:var(--gold)">sunnah.com ↗</a></div></div>`;}
  if(it.ay)h+=`<div class="card"><div class="lab">الآية</div><div class="hd" style="margin-top:6px">${AY[it.ay[0]-1][it.ay[1]-1]}</div><div class="mut" style="margin-top:8px">المصدر: سورة ${NS[it.ay[0]-1]} · الآية ${AD(it.ay[1])} · <a href="https://quran.com/${it.ay[0]}/${it.ay[1]}" target="_blank" rel="noopener" style="color:var(--gold)">quran.com ↗</a></div></div>`;
  return h}
 
