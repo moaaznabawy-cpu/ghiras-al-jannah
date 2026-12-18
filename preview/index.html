@@ -124,6 +124,7 @@ a.dl{color:var(--gold)}
 /* ===== shell B: handle + sheet + crumb ===== */
 .hsp{height:84px;flex:0 0 auto}
 .hwrap{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100vw,460px);z-index:3;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.hwrap.tabbar{padding:0 0 env(safe-area-inset-bottom,0px);pointer-events:auto;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(31,45,44,.06)}
 .hnd{pointer-events:auto;height:56px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-shadow:0 6px 18px rgba(31,45,44,.10)}
 .hnd .hl,.hnd .hr{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:8px 4px}
 .hnd .hl i{font-style:normal;font-size:19px;color:var(--gold);line-height:1}
@@ -199,8 +200,10 @@ function goHome(){tab='home';sub=null;sheet=null;nav.depth=0;nav.path=[];nav.ret
 function back1(){if(sheet){sheet=null;return}if(tab==='hsn'){if(hsn.c!==null){hsn.c=null;return}}if(tab==='ram'){if(ram.t!==null){if(RAMP[ram.b]&&RAMP[ram.b].items.length===1){ram.b=null;ram.t=null}else{ram.t=null}return}if(ram.b!==null){ram.b=null;return}}if(nav.depth>0){nav.depth=0;nav.path=[];if(nav.ret){tab=nav.ret.tab;sub=nav.ret.sub}return}if(tab!=='home'){tab='home';sub=null}}
 function ramDays(){const a=new Date();a.setHours(0,0,0,0);const b=new Date(2027,1,8);return Math.max(0,Math.round((b-a)/864e5))}
 function ramPill(){const d=ramDays();return d>0?'بعده '+AD(d)+' يومًا':'الشهر دلوقتي'}
-function handleMarkup(){return `<div class="hnd"><div class="hl" data-a="home1"><i>${ico.home}</i><span>الرئيسية</span></div><div class="hr" data-a="sheetopen"><span>الأقسام</span><i>⌃</i></div></div>`}
-function tabs(){return `<div class="hsp"></div><div class="hwrap">${handleMarkup()}</div>`}
+function handleMarkup(){
+ const T=[['home','الرئيسية',ico.home],['pr','الصلاة',ico.pr],['q','القرآن',ico.q],['ad','الأذكار',ico.ad],['dua','الدعاء',ico.dua]];
+ return `<div class="tabs">${T.map(([k,n,i])=>`<div class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><i>${i}</i>${n}</div>`).join('')}</div>`}
+function tabs(){return `<div class="hsp"></div><div class="hwrap tabbar">${handleMarkup()}</div>`}
 function handleInline(){return `<div class="hwrap inl">${handleMarkup()}</div>`}
 /* ===== Prayer times + qibla (on-device, Egyptian General Authority of Survey) ===== */
 const PCITIES=[
