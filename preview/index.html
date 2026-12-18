@@ -433,11 +433,24 @@ setInterval(tickCnt,1000);setInterval(nfTick,20000);
 try{if(nfState()==='granted')S.ntfOn=1}catch(e){}
 
 /* HOME */
+function firstRun(){
+  try{
+    return !S.stop && !(S.log&&S.log.length) && !(S.bm&&S.bm.length) && !Object.keys(S.mem||{}).length;
+  }catch(e){return false}
+}
+function startHereCard(){
+  return `<div class="card" style="border:1.5px solid var(--gold);background:linear-gradient(180deg,rgba(181,138,56,.10),rgba(181,138,56,.02))">
+   <div class="lab" style="color:var(--gold);font-size:13.5px">ابدأ هنا</div>
+   <div style="font-size:15px;line-height:1.95;margin-top:6px">التطبيق جاهز. ابدأ بورد قرآن من المصحف، أو اضبط خطة حفظك اليومية.</div>
+   <div class="row" style="gap:8px;margin-top:11px"><button class="btn" data-a="tab" data-v="q">افتح المصحف</button><button class="btn2" data-a="tab" data-v="mem">خطة الحفظ</button></div>
+  </div>`;
+}
 function home(){
  const t=nextTarget(),st=streak(),w=last7(),dd=day(),due=dueList().length;
  const win=adhWin();
  const ts=t?`${NS[t.s-1]} · الآيات ${t.a.map(AD).join('، ')}`:'لا يوجد هدف حفظ حالي';
  return topbar('السلام عليكم','<span class="wm">غراس الجنة</span>')+`<div class="body">
+ ${firstRun()?startHereCard():''}
  <div class="hero"><div style="font-size:12px;color:#e8cd85">هدف الحفظ اليوم</div><div style="font-size:18px;margin:8px 0 12px;line-height:1.7">${ts}</div><button class="btn" data-a="tab" data-v="mem">افتح الحفظ</button></div>
  <div class="card row sp" id="pcard">${prayerCardInner()}</div>
  <div class="card row sp"><div><div class="lab">${win==='am'?'أذكار الصباح · الآن':win==='pm'?'أذكار المساء · الآن':'الأذكار'}</div><div class="mut">الصباح: من الفجر للشروق · المساء: من العصر للمغرب (تقريبي)</div></div><button class="btn2 sm" data-a="tab" data-v="ad">افتح</button></div>
@@ -592,7 +605,7 @@ function hisn(){
  return topbar('حصن المسلم','أذكار الكتاب والسنة')+`<div class="body">
  <div class="card"><div class="lab">${AD(HSN.length)} بابًا · ${AD(hsnTotal())} ذكرًا</div><div class="mut" style="margin-top:6px;line-height:1.9">النصوص والمراجع منقولة من الكتاب كما هي. المرجع بصفحته وجزئه زي المطبوع، وليس رقم حديث.</div></div>
  <input id="hsq" class="in" type="text" inputmode="search" placeholder="ابحث في الأبواب أو في نص الذكر" value="${(hsn.q||'').replace(/"/g,'&quot;')}" style="margin-top:10px;width:100%;padding:11px 13px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font-family:inherit;font-size:15px">
- <div class="rlist" style="margin-top:10px">${idx.map(o=>`<div class="card rrc" data-a="hsnc" data-v="${o.i}"><div style="flex:1"><div class="lab" style="font-size:15px">${o.c.n}</div><div class="mut" style="margin-top:3px">${arPlural(o.c.a.length,DKR)}</div></div><span class="rc">›</span></div>`).join('')||`<div class="card"><div class="mut">مفيش باب بالبحث ده.</div></div>`}</div>
+ <div class="rlist" style="margin-top:10px">${idx.map(o=>`<div class="card rrc" data-a="hsnc" data-v="${o.i}"><div style="flex:1"><div class="lab" style="font-size:15px">${o.c.n}</div><div class="mut" style="margin-top:3px">${arPlural(o.c.a.length,DKR)}</div></div><span class="rc">›</span></div>`).join('')||`<div class="card"><div class="mut">مفيش باب بالبحث ده.</div><div class="row" style="margin-top:9px"><button class="btn2 sm" data-a="hsnclr">امسح البحث</button></div></div>`}</div>
  <div class="mut" style="margin-top:auto;text-align:center;font-size:11px;line-height:1.8;padding-bottom:4px">كل ذكر بمتنه وعدده ومرجعه. النصوص ما اتراجعتش من أهل العلم بعد.</div>
  </div>`+tabs();
 }
@@ -686,7 +699,7 @@ function duaTab(){
   <input class="inp" id="dq" data-a="dq" value="${dq.replace(/"/g,'&quot;')}" placeholder="ابحث في الأدعية…" style="width:100%;margin-bottom:8px">
   <div class="row" style="gap:6px;overflow-x:auto;padding-bottom:4px">${chips}</div>
   <div class="row sp" style="margin-top:10px"><span class="mut">${shown.length} دعاء</span><button class="btn2 sm" data-a="dfavf">${dfav?'★ المفضلة':'☆ المفضلة فقط'}</button></div>
-  ${cards||'<div class="mut" style="margin-top:16px">مفيش نتيجة للبحث ده.</div>'}
+  ${cards||'<div class="card" style="margin-top:16px"><div class="mut">مفيش نتيجة للبحث ده.</div><div class="row" style="margin-top:9px"><button class="btn2 sm" data-a="dqclr">امسح البحث</button></div></div>'}
   <div class="lab" style="margin-top:18px">كمان جوه التطبيق</div>
   <div class="card row sp" data-a="tab" data-v="nw" style="margin-top:8px"><span>الأربعون النووية</span><span class="mut">٤٢ حديثًا ›</span></div>
   <div class="card row sp" data-a="tab" data-v="mem" style="margin-top:8px"><span>الحفظ والمراجعة</span><span class="mut">›</span></div>
@@ -829,6 +842,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'gos':{const st=+v;page=PG[st-1][0];sheet=null;sel=null;break}
  case 'gowird':page=S.wirdPage;break;
  case 'wird':drOpen=false;drSub=null;navSet('q','القرآن');tab='q';page=S.wirdPage;break;
+ case 'hsnclr':hsn.q='';hsn.c=null;break;
+ case 'dqclr':dq='';break;
  case 'resume':drOpen=false;drSub=null;navSet('q','القرآن');tab='q';page=PG[S.stop.s-1][S.stop.a-1];break;
  case 'wirddone':if(S.wirdPage===page||true){day().wird++;S.wirdPage=Math.min(604,S.wirdPage+S.wpd);save();msg='تم الورد';}page=S.wirdPage;break;
  case 'bm':{const i=S.bm.findIndex(b=>b.s===sel.s&&b.a===sel.a);if(i>=0)S.bm.splice(i,1);else S.bm.push({s:sel.s,a:sel.a});save();break}
