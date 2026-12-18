@@ -29,8 +29,8 @@ html,body{height:100%;background:#e9e3d3;font-family:"Trebuchet MS",Calibri,"Not
 .cell.p{border-color:var(--gold)}.cell.d{background:linear-gradient(160deg,#ecd592,#b58a38);color:#1b1608;border-color:var(--gold)}.cell.c{outline:2px solid var(--ok)}
 .bar{height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;right:0;top:0;bottom:0;background:var(--gold)}
 .dots{display:flex;gap:6px}.dots i{width:22px;height:26px;border-radius:11px 11px 3px 3px;border:1px solid var(--line)}.dots i.d{background:linear-gradient(160deg,#ecd592,#b58a38);border-color:var(--gold)}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1.5px solid var(--gold);border-radius:22px 22px 0 0;padding:12px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2);z-index:5}
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1.5px solid var(--gold);border-radius:22px 22px 0 0;padding:12px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2);z-index:71}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:70}
 .hd{font-family:AH,"Amiri",serif;line-height:2.1;font-size:20px;text-align:right}.hd b{background:rgba(166,124,46,.2);font-weight:400;border-radius:6px;padding:0 2px}
 .ban{text-align:center;font-family:AQ,serif;font-size:24px;color:var(--gold);border:1.2px solid var(--gold);border-radius:6px 24px 6px 24px;padding:4px;margin:10px 4px}
 .basm{text-align:center;font-family:AQ,serif;color:var(--ink);margin:4px 0}
@@ -71,6 +71,8 @@ a.dl{color:var(--gold)}
 #ms .pgin{flex:1 1 auto;margin:4px 4px 16px;border:1px solid #e6d9bb;border-radius:7px;display:flex;flex-direction:column;padding:2px 8px;overflow:hidden;min-height:0}
 #ms.night .pgin{border-color:#242c35}
 #ms .ln{flex:0 0 auto;display:flex;align-items:center;overflow:hidden;width:100%}
+#ms .msayah{cursor:pointer;-webkit-tap-highlight-color:rgba(166,124,46,.18)}
+#ms .msayah.sel{background:rgba(166,124,46,.2);border-radius:5px}
 #ms .pgin.big{overflow-y:auto;-webkit-overflow-scrolling:touch}
 #ms .pgin.big .ln{overflow:visible}
 #ms .lnin{white-space:nowrap;transform-origin:100% 50%;display:inline-block}
@@ -768,7 +770,7 @@ function msItems(p){
     var words=AY[s-1][a-1].split(/\s+/).filter(Boolean);
     for(var i=0;i<words.length;i++){
       var lastOne=(i===words.length-1);
-      out.push({k:'w',t:words[i]+(lastOne?'\u06DD'+AD(a):''),a:s,end:lastOne});
+      out.push({k:'w',t:words[i]+(lastOne?'\u06DD'+AD(a):''),s:s,v:a,end:lastOne});
     }
   }
   return out;
@@ -841,7 +843,7 @@ function msPaint(p){
   box.innerHTML='';
   var f=msFit(p); if(!f||!f.lines) return null;
   if(f.scroll){ box.classList.add('big'); box.scrollTop=0; } else { box.classList.remove('big'); }
-  var frag=document.createDocumentFragment(), out=[];
+  var keyboardAyahs=Object.create(null), frag=document.createDocumentFragment(), out=[];
   for(var li=0;li<f.lines.length;li++){
     var a=f.lines[li][0], b=f.lines[li][1];
     var d=document.createElement('div'); d.className='ln'; d.style.height=f.lh+'px';
@@ -854,14 +856,21 @@ function msPaint(p){
     } else {
       var inner=document.createElement('div'); inner.className='lnin';
       inner.style.fontSize=f.fs+'px';
+      var currentVerse='', group=null;
       for(var ti=0;ti<seg.length;ti++){
-        if(ti) inner.appendChild(document.createTextNode(' '));
-        var tt=seg[ti].t, kk=tt.indexOf('\u06DD');
-        if(kk<0){ inner.appendChild(document.createTextNode(tt)); }
-        else {
-          inner.appendChild(document.createTextNode(tt.slice(0,kk)));
-          var mk=document.createElement('span'); mk.className='aynum'; mk.textContent=tt.slice(kk).replace(/\u06DD/g,'');
-          inner.appendChild(mk);
+        var it=seg[ti], key=it.s+':'+it.v, tt=it.t, kk=tt.indexOf('\u06DD');
+        if(key!==currentVerse){
+          if(ti) inner.appendChild(document.createTextNode(' '));
+          group=document.createElement('span');group.className='msayah'+(sel&&sel.s===it.s&&sel.a===it.v?' sel':'');
+          group.dataset.a='ayah';group.dataset.s=it.s;group.dataset.v=it.v;
+          if(!keyboardAyahs[key]){group.setAttribute('role','button');group.tabIndex=0;group.setAttribute('aria-label','الآية '+AD(it.v)+' من سورة '+NS[it.s-1]);keyboardAyahs[key]=true}
+          inner.appendChild(group);currentVerse=key;
+        }else group.appendChild(document.createTextNode(' '));
+        if(kk<0){group.appendChild(document.createTextNode(tt))}
+        else{
+          group.appendChild(document.createTextNode(tt.slice(0,kk)));
+          var mk=document.createElement('span');mk.className='aynum';mk.textContent=tt.slice(kk).replace(/\u06DD/g,'');
+          group.appendChild(mk);
         }
       }
       d.appendChild(inner); out.push({el:inner});
@@ -907,30 +916,31 @@ function msToggleTools(){
 var _msBound=false;
 function msBind(){
   if(_msBound) return; _msBound=true;
-  var sx=null, sy=null, moved=false, t0=0, lpTimer=null, lpFired=false;
+  var sx=null, sy=null, moved=false, t0=0, lpTimer=null, lpFired=false, ayTarget=null;
   /* أي شيت أو نافذة مفتوحة فوق المصحف لازم تمنع سحب/لمس الصفحة اللي تحتها */
   function msModalOpen(){ return !!(document.querySelector('.scrim')||document.getElementById('hfz')||document.getElementById('hfzt')); }
   function onStart(e){
-    if(msModalOpen()){ sx=null; return; }
+    if(msModalOpen()){ sx=null; ayTarget=null; return; }
     if(e.target.closest && (e.target.closest('.msbar')||e.target.closest('.msfoot'))) return;
     var t=e.touches?e.touches[0]:e;
     sx=t.clientX; sy=t.clientY; moved=false; t0=Date.now(); lpFired=false;
-    var ay=e.target.closest?e.target.closest('.ay'):null;
+    var ay=e.target.closest?e.target.closest('.msayah,.ay'):null; ayTarget=ay;
     clearTimeout(lpTimer);
-    if(ay){ lpTimer=setTimeout(function(){ lpFired=true; sel={s:+ay.dataset.s,a:+ay.dataset.v}; sheet='ayah'; render(); },480); }
+    if(ay){ lpTimer=setTimeout(function(){ lpFired=true; sel={s:+ay.dataset.s,a:+ay.dataset.v}; sheet='ayah'; loadTafsir(); render(); },480); }
   }
   function onMove(e){
     if(sx===null) return;
     var t=e.touches?e.touches[0]:e;
-    if(Math.abs(t.clientX-sx)>12||Math.abs(t.clientY-sy)>12){ moved=true; clearTimeout(lpTimer); }
+    if(Math.abs(t.clientX-sx)>12||Math.abs(t.clientY-sy)>12){ moved=true; ayTarget=null; clearTimeout(lpTimer); }
   }
   function onEnd(e){
     clearTimeout(lpTimer);
-    if(msModalOpen()){ sx=null; return; }
+    if(msModalOpen()){ sx=null; ayTarget=null; return; }
     if(sx===null) return;
     var t=(e.changedTouches?e.changedTouches[0]:e);
-    var dx=t.clientX-sx, dy=t.clientY-sy; sx=null;
+    var dx=t.clientX-sx, dy=t.clientY-sy, tapAyah=ayTarget; sx=null; ayTarget=null;
     if(lpFired) return;
+    if(tapAyah&&!moved) return;
     if(!document.getElementById('ms')) return;
     if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){ if(dx<0) msGo(msPage+1); else msGo(msPage-1); return; }
     if(moved||Date.now()-t0>900) return;
@@ -939,6 +949,7 @@ function msBind(){
     else if(x>W*0.62) msGo(msPage-1);
     else msToggleTools();
   }
+  document.addEventListener('keydown',function(e){if(msModalOpen()||!['Enter',' '].includes(e.key))return;var ay=e.target.closest&&e.target.closest('.msayah[role="button"]');if(ay){e.preventDefault();ay.click()}});
   document.addEventListener('touchstart',onStart,{passive:true});
   document.addEventListener('touchmove',onMove,{passive:true});
   document.addEventListener('touchend',onEnd,{passive:true});
