@@ -50,6 +50,10 @@ html,body{height:100%;background:#e9e3d3;font-family:"Trebuchet MS",PLX,Calibri,
 .tabs{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 0 8px}
 .tabs div{flex:1;text-align:center;font-size:13px;color:var(--mut);cursor:pointer}.tabs i{display:block;font-style:normal;font-size:23px;line-height:1.25}.tabs .on{color:var(--gold);font-weight:600}
 .seg{display:flex;background:var(--line);border-radius:20px;padding:3px}.seg div{flex:1;text-align:center;padding:7px 4px;border-radius:17px;font-size:13px;color:var(--mut);cursor:pointer}.seg .on{background:var(--card);color:var(--gold);font-weight:600}
+#updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100vw,460px);background:#b58a38;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:95;box-shadow:0 -4px 16px rgba(0,0,0,.16);font-size:13.5px;direction:rtl}
+#updbar .btn{background:#fff;color:#7a5a1e;border:0;padding:8px 16px;font-size:13.5px;border-radius:10px;flex:0 0 auto}
+body.hasupd .body{padding-bottom:calc(16px + var(--updh,48px))}
+body.hasupd .msfoot{padding-bottom:calc(8px + var(--updh,48px))}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:82vw;text-align:center;line-height:1.7}#toast.show{opacity:1}
 .tag{display:inline-block;background:var(--gold);color:#1b1608;font-size:10.5px;border-radius:8px;padding:1px 8px;margin-inline-start:6px}
 .warn{border:1px dashed var(--gold);border-radius:14px;padding:9px 12px;font-size:12px;line-height:1.8}
@@ -890,7 +894,27 @@ function mkSplash(){const d=document.createElement('div');d.id='splash';d.innerH
  const out=()=>{d.classList.add('out');setTimeout(()=>d.remove(),700)};d.onclick=out;setTimeout(out,3800);return d}
 render();$('#app').appendChild(mkSplash());
 try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(function(ok){window.__persist=ok}).catch(function(){window.__persist=null})}}catch(e){}
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}});let __rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=1;location.reload()})};</script>
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+ var __hadCtl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(r=>{
+   try{r.update()}catch(e){}
+   document.addEventListener('visibilitychange',function(){if(!document.hidden){try{r.update()}catch(e){}}});
+ }).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!__hadCtl){__hadCtl=true;return}updBar()});
+}
+function updBar(){
+ if(document.getElementById('updbar'))return;
+ var tb=document.querySelector('.hwrap.tabbar');
+ var bh=tb?tb.offsetHeight:0;
+ var d=document.createElement('div');d.id='updbar';
+ d.innerHTML='<button class="btn sm" id="updgo">حدّث</button><span>فيه نسخة جديدة من التطبيق</span>';
+ document.body.appendChild(d);
+ var h=d.offsetHeight||48;
+ document.documentElement.style.setProperty('--updh',h+'px');
+ d.style.bottom=bh+'px';
+ document.body.classList.add('hasupd');
+ document.getElementById('updgo').onclick=function(){location.reload()};
+};</script>
 <script>
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
 var MSL=15, msTools=true, msScale=1, msFS=0, msBump=0;
