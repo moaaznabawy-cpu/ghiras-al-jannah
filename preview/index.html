@@ -707,7 +707,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'hijrioff':{S.hijriOff=Math.max(-2,Math.min(2,(S.hijriOff||0)+ +v));save();break}
  case 'adhrem':{S.adhRemOn=S.adhRemOn?0:1;save();if(S.adhRemOn&&nfState()!=='granted')nfAsk();break}
  case 'adhremh':{const [g,d]=String(v).split(':');const k=g==='am'?'adhRemAm':'adhRemPm';S[k]=Math.max(0,Math.min(23,S[k]+ +d));save();break}
- case 'gos':{const st=+v;page=PG[st-1][0];sheet=null;sel=null;break}
+ case 'gos':{const st=+v,p=PG[st-1][0];page=p;msPage=p;sheet=null;sel=null;try{S.qpage=p;save()}catch(e){};try{msGo(p,true)}catch(e){};break}
  case 'gowird':page=S.wirdPage;break;
  case 'wird':tab='q';page=S.wirdPage;break;
  case 'resume':tab='q';page=PG[S.stop.s-1][S.stop.a-1];break;
