@@ -58,8 +58,8 @@ html,body{height:100%;background:#e9e3d3;font-family:"Trebuchet MS",PLX,Calibri,
 .cell.p{border-color:var(--gold)}.cell.d{background:linear-gradient(160deg,#ecd592,#b58a38);color:#1b1608;border-color:var(--gold)}.cell.c{outline:2px solid var(--ok)}
 .bar{height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;right:0;top:0;bottom:0;background:var(--gold)}
 .dots{display:flex;gap:6px}.dots i{width:22px;height:26px;border-radius:11px 11px 3px 3px;border:1px solid var(--line)}.dots i.d{background:linear-gradient(160deg,#ecd592,#b58a38);border-color:var(--gold)}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1.5px solid var(--gold);border-radius:22px 22px 0 0;padding:12px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2);z-index:70}
-.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:65}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1.5px solid var(--gold);border-radius:22px 22px 0 0;padding:12px 16px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.2);z-index:70;pointer-events:auto;overscroll-behavior:contain;touch-action:pan-y}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:65;pointer-events:auto;touch-action:none}
 .dscrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:72}
 .drawer{position:fixed;top:0;bottom:0;right:max(0px,calc((100vw - 460px)/2));width:min(84vw,320px);background:var(--card);border-inline-start:1.5px solid var(--gold);z-index:74;display:flex;flex-direction:column;box-shadow:-12px 0 30px rgba(0,0,0,.18);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:drIn .2s ease-out}
 @keyframes drIn{from{transform:translateX(100%)}to{transform:none}}
@@ -1028,7 +1028,8 @@ function msBind(){
   if(_msBound) return; _msBound=true;
   var sx=null, sy=null, moved=false, t0=0, lpTimer=null, lpFired=false;
   function onStart(e){
-    if(e.target.closest && (e.target.closest('.msbar')||e.target.closest('.msfoot'))) return;
+    if(!(e.target.closest && e.target.closest('#ms'))) { sx=null; return; }
+    if(e.target.closest('.msbar')||e.target.closest('.msfoot')) return;
     var t=e.touches?e.touches[0]:e;
     sx=t.clientX; sy=t.clientY; moved=false; t0=Date.now(); lpFired=false;
     var ay=e.target.closest?e.target.closest('.ay'):null;
