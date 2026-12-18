@@ -1,5 +1,5 @@
-const C='ghiras-preview-v49';
-const F=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','notify.png','adhan.mp3'];
+const C='ghiras-preview-v50';
+const F=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','notify.png','adhan.mp3','data/quran.8bda348c.json','data/tafsir.8bda348c.json','hifz-review.js','hifz-board.js','hifz-backup.js'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>null)))).then(()=>self.skipWaiting())
 ));
