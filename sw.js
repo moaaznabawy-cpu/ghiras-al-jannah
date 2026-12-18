@@ -1,14 +1,37 @@
-const C='ghiras-v27';
-const AC='ghiras-audio-v1';
+const C='ghiras-v28';
+const AC='ghiras-audio-v2';
 const DC='ghiras-data-8bda348c';
 const F=['./','index.html','hifz-review.js','hifz-board.js','hifz-backup.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==AC&&x!==DC&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async k=>{
+ const updated=k.some(x=>/^ghiras-v\d+$/.test(x)&&x!==C);
+ await Promise.all(k.filter(x=>x!==AC&&x!==DC&&x!==C).map(x=>caches.delete(x)));
+ if(updated){
+  const c=await caches.open('ghiras-meta-v1');
+  await c.put(new Request(new URL('update-pending',self.registration.scope)),new Response('1'));
+ }
+}).then(()=>self.clients.claim())));
+function audioKey(req){const h=new Headers(req.headers);h.delete('range');return new Request(req,{headers:h})}
+async function audioResponse(req){
+ const c=await caches.open(AC),key=audioKey(req),range=req.headers.get('range');
+ let full=await c.match(key,{ignoreSearch:true});
+ if(!full){
+  full=await fetch(new Request(req,{headers:key.headers,cache:'no-store'}));
+  if(full&&(full.status===200||full.type==='opaque'))try{await c.put(key,full.clone())}catch(e){}
+ }
+ if(!full||!range||full.type==='opaque'||full.status!==200)return full;
+ const m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m)return full;
+ const body=await full.arrayBuffer(),size=body.byteLength;
+ const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+ const end=m[1]?(m[2]?Math.min(size-1,Number(m[2])):size-1):size-1;
+ if(start>=size||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+ const headers=new Headers(full.headers);headers.delete('Content-Encoding');headers.set('Accept-Ranges','bytes');headers.set('Content-Range','bytes '+start+'-'+end+'/'+size);headers.set('Content-Length',String(end-start+1));
+ return new Response(body.slice(start,end+1),{status:206,statusText:'Partial Content',headers});
+}
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;
  const url=new URL(req.url);
  if(url.hostname==='cdn.islamic.network'){
-  e.respondWith(caches.open(AC).then(async c=>{const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;
-   const res=await fetch(req);if(res&&(res.ok||res.type==='opaque'))c.put(req,res.clone());return res}).catch(()=>caches.match(req)));
+  e.respondWith(audioResponse(req).catch(()=>caches.match(audioKey(req),{ignoreSearch:true}).then(r=>r||Response.error())));
   return}
  if(url.origin===location.origin&&url.pathname.indexOf('/data/')>=0){
   e.respondWith(caches.open(DC).then(async c=>{const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;
