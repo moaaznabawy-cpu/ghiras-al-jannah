@@ -1,4 +1,4 @@
-const C='ghiras-preview-v48';
+const C='ghiras-preview-v49';
 const F=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','notify.png','adhan.mp3'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>null)))).then(()=>self.skipWaiting())
