@@ -978,13 +978,8 @@ function msPaint(p){
       inner.style.fontSize=f.fs+'px';
       for(var ti=0;ti<seg.length;ti++){
         if(ti) inner.appendChild(document.createTextNode(' '));
-        var tt=seg[ti].t, kk=tt.indexOf('\u06DD');
-        if(kk<0){ inner.appendChild(document.createTextNode(tt)); }
-        else {
-          inner.appendChild(document.createTextNode(tt.slice(0,kk)));
-          var mk=document.createElement('span'); mk.className='aynum'; mk.textContent=tt.slice(kk+1);
-          inner.appendChild(mk);
-        }
+        var tt=seg[ti].t;
+        inner.appendChild(document.createTextNode(tt));
       }
       d.appendChild(inner); out.push({el:inner});
     }
