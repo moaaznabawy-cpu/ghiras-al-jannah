@@ -50,6 +50,10 @@ html,body{height:100%;background:#e9e3d3;font-family:"Trebuchet MS",PLX,Calibri,
 .tabs{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 0 8px}
 .tabs div{flex:1;text-align:center;font-size:13px;color:var(--mut);cursor:pointer}.tabs i{display:block;font-style:normal;font-size:23px;line-height:1.25}.tabs .on{color:var(--gold);font-weight:600}
 .seg{display:flex;background:var(--line);border-radius:20px;padding:3px}.seg div{flex:1;text-align:center;padding:7px 4px;border-radius:17px;font-size:13px;color:var(--mut);cursor:pointer}.seg .on{background:var(--card);color:var(--gold);font-weight:600}
+#updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(100vw,460px);background:#b58a38;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:95;box-shadow:0 -4px 16px rgba(0,0,0,.16);font-size:13.5px;direction:rtl}
+#updbar .btn{background:#fff;color:#7a5a1e;border:0;padding:8px 16px;font-size:13.5px;border-radius:10px;flex:0 0 auto}
+body.hasupd .body{padding-bottom:calc(16px + var(--updh,48px))}
+body.hasupd .msfoot{padding-bottom:calc(8px + var(--updh,48px))}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:82vw;text-align:center;line-height:1.7}#toast.show{opacity:1}
 .tag{display:inline-block;background:var(--gold);color:#1b1608;font-size:10.5px;border-radius:8px;padding:1px 8px;margin-inline-start:6px}
 .warn{border:1px dashed var(--gold);border-radius:14px;padding:9px 12px;font-size:12px;line-height:1.8}
@@ -433,11 +437,24 @@ setInterval(tickCnt,1000);setInterval(nfTick,20000);
 try{if(nfState()==='granted')S.ntfOn=1}catch(e){}
 
 /* HOME */
+function firstRun(){
+  try{
+    return !S.stop && !(S.log&&S.log.length) && !(S.bm&&S.bm.length) && !Object.keys(S.mem||{}).length;
+  }catch(e){return false}
+}
+function startHereCard(){
+  return `<div class="card" style="border:1.5px solid var(--gold);background:linear-gradient(180deg,rgba(181,138,56,.10),rgba(181,138,56,.02))">
+   <div class="lab" style="color:var(--gold);font-size:13.5px">ابدأ هنا</div>
+   <div style="font-size:15px;line-height:1.95;margin-top:6px">التطبيق جاهز. ابدأ بورد قرآن من المصحف، أو اضبط خطة حفظك اليومية.</div>
+   <div class="row" style="gap:8px;margin-top:11px"><button class="btn" data-a="tab" data-v="q">افتح المصحف</button><button class="btn2" data-a="tab" data-v="mem">خطة الحفظ</button></div>
+  </div>`;
+}
 function home(){
  const t=nextTarget(),st=streak(),w=last7(),dd=day(),due=dueList().length;
  const win=adhWin();
  const ts=t?`${NS[t.s-1]} · الآيات ${t.a.map(AD).join('، ')}`:'لا يوجد هدف حفظ حالي';
  return topbar('السلام عليكم','<span class="wm">غراس الجنة</span>')+`<div class="body">
+ ${firstRun()?startHereCard():''}
  <div class="hero"><div style="font-size:12px;color:#e8cd85">هدف الحفظ اليوم</div><div style="font-size:18px;margin:8px 0 12px;line-height:1.7">${ts}</div><button class="btn" data-a="tab" data-v="mem">افتح الحفظ</button></div>
  <div class="card row sp" id="pcard">${prayerCardInner()}</div>
  <div class="card row sp"><div><div class="lab">${win==='am'?'أذكار الصباح · الآن':win==='pm'?'أذكار المساء · الآن':'الأذكار'}</div><div class="mut">الصباح: من الفجر للشروق · المساء: من العصر للمغرب (تقريبي)</div></div><button class="btn2 sm" data-a="tab" data-v="ad">افتح</button></div>
@@ -592,7 +609,7 @@ function hisn(){
  return topbar('حصن المسلم','أذكار الكتاب والسنة')+`<div class="body">
  <div class="card"><div class="lab">${AD(HSN.length)} بابًا · ${AD(hsnTotal())} ذكرًا</div><div class="mut" style="margin-top:6px;line-height:1.9">النصوص والمراجع منقولة من الكتاب كما هي. المرجع بصفحته وجزئه زي المطبوع، وليس رقم حديث.</div></div>
  <input id="hsq" class="in" type="text" inputmode="search" placeholder="ابحث في الأبواب أو في نص الذكر" value="${(hsn.q||'').replace(/"/g,'&quot;')}" style="margin-top:10px;width:100%;padding:11px 13px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font-family:inherit;font-size:15px">
- <div class="rlist" style="margin-top:10px">${idx.map(o=>`<div class="card rrc" data-a="hsnc" data-v="${o.i}"><div style="flex:1"><div class="lab" style="font-size:15px">${o.c.n}</div><div class="mut" style="margin-top:3px">${arPlural(o.c.a.length,DKR)}</div></div><span class="rc">›</span></div>`).join('')||`<div class="card"><div class="mut">مفيش باب بالبحث ده.</div></div>`}</div>
+ <div class="rlist" style="margin-top:10px">${idx.map(o=>`<div class="card rrc" data-a="hsnc" data-v="${o.i}"><div style="flex:1"><div class="lab" style="font-size:15px">${o.c.n}</div><div class="mut" style="margin-top:3px">${arPlural(o.c.a.length,DKR)}</div></div><span class="rc">›</span></div>`).join('')||`<div class="card"><div class="mut">مفيش باب بالبحث ده.</div><div class="row" style="margin-top:9px"><button class="btn2 sm" data-a="hsnclr">امسح البحث</button></div></div>`}</div>
  <div class="mut" style="margin-top:auto;text-align:center;font-size:11px;line-height:1.8;padding-bottom:4px">كل ذكر بمتنه وعدده ومرجعه. النصوص ما اتراجعتش من أهل العلم بعد.</div>
  </div>`+tabs();
 }
@@ -686,7 +703,7 @@ function duaTab(){
   <input class="inp" id="dq" data-a="dq" value="${dq.replace(/"/g,'&quot;')}" placeholder="ابحث في الأدعية…" style="width:100%;margin-bottom:8px">
   <div class="row" style="gap:6px;overflow-x:auto;padding-bottom:4px">${chips}</div>
   <div class="row sp" style="margin-top:10px"><span class="mut">${shown.length} دعاء</span><button class="btn2 sm" data-a="dfavf">${dfav?'★ المفضلة':'☆ المفضلة فقط'}</button></div>
-  ${cards||'<div class="mut" style="margin-top:16px">مفيش نتيجة للبحث ده.</div>'}
+  ${cards||'<div class="card" style="margin-top:16px"><div class="mut">مفيش نتيجة للبحث ده.</div><div class="row" style="margin-top:9px"><button class="btn2 sm" data-a="dqclr">امسح البحث</button></div></div>'}
   <div class="lab" style="margin-top:18px">كمان جوه التطبيق</div>
   <div class="card row sp" data-a="tab" data-v="nw" style="margin-top:8px"><span>الأربعون النووية</span><span class="mut">٤٢ حديثًا ›</span></div>
   <div class="card row sp" data-a="tab" data-v="mem" style="margin-top:8px"><span>الحفظ والمراجعة</span><span class="mut">›</span></div>
@@ -748,7 +765,8 @@ function settings(){return `<div class="scrim" data-a="closesheet"></div><div cl
  <div class="row sp" style="margin:8px 0"><span>الورد: ${AD(S.wpd)} صفحة يوميًا</span><span class="row"><button class="btn2 sm" data-a="wpd" data-v="-1">−</button><button class="btn2 sm" data-a="wpd" data-v="1">+</button></span></div>
  ${acc('aset_track','أدوات التتبع',`${[['ayahs','الآيات المحفوظة'],['streak','السلسلة والهدف اليومي'],['review','مراجعة متباعدة'],['test','اختبار ذاتي (إخفاء النص)']].map(([k,n])=>`<div class="row sp" style="padding:6px 0"><span>${n}</span><button class="btn${S.track[k]?'':'2'} sm" data-a="trk" data-v="${k}">${S.track[k]?'مفعّل':'متوقف'}</button></div>`).join('')}`)}
  ${acc('aset_bk','نسخة احتياطية',`<div class="row" style="margin:6px 0"><button class="btn2 sm" data-a="export">تصدير</button><label class="btn2 sm">استيراد<input type="file" id="imp" accept=".json" hidden></label></div>
- <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه.</div>`)}
+ <div class="mut">التقدم يُحفظ في هذا المتصفح فقط. تصدير نسخة يحميك من ضياعه، والاستيراد بيرجّعها فوق الحالي.</div>
+ <div class="mut" style="margin-top:4px">التخزين الدائم: <span id="pst">…</span></div>`)}
  <div class="warn" style="margin-top:10px"><b>المصادر والحدود:</b> نص القرآن (مصحف عثماني) والتفسير الميسر من api.alquran.cloud. الأحاديث من sunnah.com. تراخيص هذه البيانات لم تُراجع بعد، ولا يُنشر التطبيق قبل مراجعتها. هذه نسخة أولى غير مجرّبة على جهاز حقيقي. صوت الأذان: Beautiful adhan.ogg — Adam-synagda، من ويكيميديا كومنز، برخصة CC0 1.0 (ملكية عامة، مش محتاج إذن). خط المصحف: KFGQPC Uthmanic Hafs V22 من مجمع الملك فهد، والترخيص المضمّن في ملف الخط نفسه يسمح بالاستخدام والتوزيع مجانًا مع منع التعديل أو البيع، والملف مضمّن زي ما هو. خط الواجهة: IBM Plex Sans Arabic — SIL Open Font License 1.1، مضمّن في الصفحة (وزن 400 و600، المقطع العربي واللاتيني). أوقات الصلاة محسوبة على الجهاز: الهيئة المصرية العامة للمساحة لمصر وأم القرى للسعودية. تنبيه الصلاة بيشتغل والتطبيق مفتوح أو في الخلفية، ولما يكون مقفول مفيش تنبيه على الويب — يحتاج نسخة أندرويد، وصوت الأذان محتاج ملف مرخّص.</div>
  <div style="margin-top:10px"><button class="btn sm" data-a="closesheet">إغلاق</button></div></div>`}
 /* render */
@@ -759,8 +777,13 @@ function render(){const root=$('#app');const cls=S.theme==='night'?'night':'';ro
  if(drOpen)h+=drawer();
  const sp=$('#splash');root.innerHTML=h;if(sp)root.appendChild(sp);const onseg=$('.seg .on');if(onseg&&onseg.parentElement&&onseg.parentElement.scrollWidth>onseg.parentElement.clientWidth+4)onseg.scrollIntoView({block:'nearest',inline:'center'});
  if(tab==='q'){msMount();}
+ const pst=$('#pst');if(pst)pst.textContent=(window.__persist===true?'مفعّل':window.__persist===false?'المتصفح رفض الطلب':'لسه بيتحقق');
  const hq=$('#hsq');if(hq)hq.oninput=e=>{hsn.q=e.target.value;const p0=e.target.selectionStart;render();const n=$('#hsq');if(n){n.focus();try{n.setSelectionRange(p0,p0)}catch(x){}}};
- const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign({},def,JSON.parse(r.result));save();sheet=null;render()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
+ const imp=$('#imp');if(imp)imp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{
+  const o=JSON.parse(r.result);if(!o||typeof o!=='object'||Array.isArray(o))throw 0;
+  const nS=Object.assign({},def,o);nS.track=Object.assign({},def.track,o.track||{});nS.ntf=Object.assign({},def.ntf,o.ntf||{});
+  S=nS;save();sheet=null;render();toast('اترجعت النسخة الاحتياطية');
+ }catch(x){toast('الملف مش نسخة احتياطية صالحة')}};r.readAsText(f)};
  const fs=$('select[data-a=freeS]');if(fs)fs.onchange=e=>{S.freeS=+e.target.value;save();render()};
   const pc=$('select[data-a=pcity]');if(pc)pc.onchange=e=>{S.city=e.target.value;save();render()};}
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type||'text/plain'}));a.download=name;a.click()}
@@ -829,6 +852,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'gos':{const st=+v;page=PG[st-1][0];sheet=null;sel=null;break}
  case 'gowird':page=S.wirdPage;break;
  case 'wird':drOpen=false;drSub=null;navSet('q','القرآن');tab='q';page=S.wirdPage;break;
+ case 'hsnclr':hsn.q='';hsn.c=null;break;
+ case 'dqclr':dq='';break;
  case 'resume':drOpen=false;drSub=null;navSet('q','القرآن');tab='q';page=PG[S.stop.s-1][S.stop.a-1];break;
  case 'wirddone':if(S.wirdPage===page||true){day().wird++;S.wirdPage=Math.min(604,S.wirdPage+S.wpd);save();msg='تم الورد';}page=S.wirdPage;break;
  case 'bm':{const i=S.bm.findIndex(b=>b.s===sel.s&&b.a===sel.a);if(i>=0)S.bm.splice(i,1);else S.bm.push({s:sel.s,a:sel.a});save();break}
@@ -868,7 +893,28 @@ window.addEventListener('popstate',function(){if(sheet||nav.depth>0){back1();ren
 function mkSplash(){const d=document.createElement('div');d.id='splash';d.innerHTML=`<svg class="frame" viewBox="0 0 340 560"><path d="M10 550V240Q10 90 170 10Q330 90 330 240V550Z" fill="none" stroke="#b58a38" stroke-width="2.5"/><path d="M26 536V244Q26 110 170 34Q314 110 314 244V536Z" fill="none" stroke="#b58a38" stroke-width="1" opacity=".7"/></svg><div class="lock"><svg class="sprout" viewBox="0 0 92 92"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8b05a"/><stop offset="1" stop-color="#127060"/></linearGradient></defs><path class="stem" d="M46 90V40" stroke="url(#gg)" stroke-width="4" fill="none" stroke-linecap="round"/><path class="lf l1" d="M46 62C24 62 12 50 12 30C34 30 46 42 46 62Z" fill="url(#gg)"/><path class="lf l2" d="M46 52C68 52 80 40 80 20C58 20 46 32 46 52Z" fill="url(#gg)"/><path class="lf l3" d="M46 40C38 30 38 18 46 6C54 18 54 30 46 40Z" fill="#d8b05a"/></svg><div class="sw s1">غراس</div><div class="sw s2">الجنة</div></div>`;
  const out=()=>{d.classList.add('out');setTimeout(()=>d.remove(),700)};d.onclick=out;setTimeout(out,3800);return d}
 render();$('#app').appendChild(mkSplash());
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}});let __rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=1;location.reload()})};</script>
+try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(function(ok){window.__persist=ok}).catch(function(){window.__persist=null})}}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+ var __hadCtl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(r=>{
+   try{r.update()}catch(e){}
+   document.addEventListener('visibilitychange',function(){if(!document.hidden){try{r.update()}catch(e){}}});
+ }).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!__hadCtl){__hadCtl=true;return}updBar()});
+}
+function updBar(){
+ if(document.getElementById('updbar'))return;
+ var tb=document.querySelector('.hwrap.tabbar');
+ var bh=tb?tb.offsetHeight:0;
+ var d=document.createElement('div');d.id='updbar';
+ d.innerHTML='<button class="btn sm" id="updgo">حدّث</button><span>فيه نسخة جديدة من التطبيق</span>';
+ document.body.appendChild(d);
+ var h=d.offsetHeight||48;
+ document.documentElement.style.setProperty('--updh',h+'px');
+ d.style.bottom=bh+'px';
+ document.body.classList.add('hasupd');
+ document.getElementById('updgo').onclick=function(){location.reload()};
+};</script>
 <script>
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
 var MSL=15, msTools=true, msScale=1, msFS=0, msBump=0;
@@ -978,13 +1024,8 @@ function msPaint(p){
       inner.style.fontSize=f.fs+'px';
       for(var ti=0;ti<seg.length;ti++){
         if(ti) inner.appendChild(document.createTextNode(' '));
-        var tt=seg[ti].t, kk=tt.indexOf('\u06DD');
-        if(kk<0){ inner.appendChild(document.createTextNode(tt)); }
-        else {
-          inner.appendChild(document.createTextNode(tt.slice(0,kk)));
-          var mk=document.createElement('span'); mk.className='aynum'; mk.textContent=tt.slice(kk+1);
-          inner.appendChild(mk);
-        }
+        var tt=seg[ti].t;
+        inner.appendChild(document.createTextNode(tt));
       }
       d.appendChild(inner); out.push({el:inner});
     }
