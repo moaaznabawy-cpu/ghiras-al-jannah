@@ -91,7 +91,7 @@ a.dl{color:var(--gold)}
 #ms .msfoot{flex:0 0 auto;font-family:system-ui,sans-serif}
 #ms .pgbox{flex:1 1 auto;position:relative;margin:0 6px 4px;border:1px solid #d9c9a3;border-radius:10px;background:#fffdf7;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 #ms.night .pgbox{background:#1a1f26;border-color:#2b333d}
-#ms .pgin{flex:1 1 auto;margin:4px 4px 16px;border:1px solid #e6d9bb;border-radius:7px;display:flex;flex-direction:column;padding:2px 8px;overflow:hidden;min-height:0}
+#ms .pgin{flex:1 1 auto;margin:4px 4px 16px;border:1px solid #e6d9bb;border-radius:7px;display:flex;flex-direction:column;padding:2px 8px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}
 #ms.night .pgin{border-color:#242c35}
 #ms .ln{flex:0 0 auto;display:flex;align-items:center;overflow:hidden;width:100%}
 #ms .lnin{white-space:nowrap;transform-origin:100% 50%;display:inline-block}
@@ -439,7 +439,7 @@ function quran(){
  const sn=NS[first[0]-1];
  return `<div id="ms" class="${S.theme==='night'?'night':''}">
   <div class="msbar" id="mstop"><div class="row" style="gap:6px"><button class="btn2 sm" data-a="msjump">☰</button><button class="btn2 sm" data-a="msset">⚙</button></div>
-   <div id="mstitle" style="font-weight:700">سورة ${sn} · صفحة ${AD(page)}</div></div>
+   <div id="mstitle" style="font-weight:700">سورة ${sn} · صفحة ${AD(page)}</div><div class="row" style="gap:4px"><button class="btn2 sm" data-a="msfs" data-v="-2">A−</button><button class="btn2 sm" data-a="msfs" data-v="2">A+</button></div></div>
   <div class="pgbox"><div class="pgin" id="mslines"></div><div class="msnb" id="msnb">${AD(page)}</div></div>
   <div class="msfoot" id="msfoot">${handleInline()}</div>
   
@@ -780,7 +780,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'export':dl('Ghiras-Aljannah-Backup.json',JSON.stringify(S),'application/json');return;
  case 'ayah':sel={s,a:+v};sheet='ayah';break;
  case 'pg':page=Math.max(1,Math.min(604,page+ +v));sel=null;break;
- case 'msjump':sheet='jump';break;case 'msset':sheet='settings';break;
+ case 'msjump':sheet='jump';break;case 'msset':sheet='settings';break;case 'msfs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'jump':sheet='jump';break;
  case 'gos':{const st=+v;page=PG[st-1][0];sheet=null;sel=null;break}
  case 'gowird':page=S.wirdPage;break;
@@ -827,7 +827,7 @@ render();$('#app').appendChild(mkSplash());
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}});let __rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=1;location.reload()})};</script>
 <script>
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
-var MSL=15, msTools=true, msScale=1, msFS=0;
+var MSL=15, msTools=true, msScale=1, msFS=0, msBump=0;
 var _cv=document.createElement('canvas'), _cx=_cv.getContext('2d');
 function msFont(px){return px+'px "HF","Noto Naskh Arabic","Scheherazade New","Times New Roman",serif'}
 function msW(t,px){_cx.font=msFont(px);return _cx.measureText(t).width}
@@ -885,30 +885,40 @@ function msBreak(items,px,W,L,strict){
   for(var k2=L;k2>=1;k2--){ var b2=prev[k2][e2]; if(b2<0) return null; lines.unshift([b2,e2]); e2=b2; }
   return lines;
 }
-function msFit(p,maxFs){
+function msNeedL(items,px,W){
+  var sp=msSpace(px), L=1, acc=0, cnt=0;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    if(it.k!=='w'){ if(cnt){L++;acc=0;cnt=0;} L++; continue; }
+    var t=it.t, k=t.indexOf('\u06DD');
+    var w=(k<0? msW(t,px) : msW(t.slice(0,k),px)+0.85*msW(t.slice(k+1),px)+0.1*px);
+    if(cnt && acc+w+sp>W*1.02){ L++; acc=w; cnt=1; }
+    else { acc += w + (cnt?sp:0); cnt++; }
+  }
+  return L;
+}
+/* One font size for every page: the size the reader picked in A- / A+ (S.fs).
+   When the page is taller than the box it scrolls; the text never shrinks. */
+function msFit(p,px,bump){
   var box=document.getElementById('mslines'); if(!box) return null;
   var cs=getComputedStyle(box);
   var W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1;
   var H=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
-  var items=msItems(p), LH=1.52, i;
+  var items=msItems(p), LH=1.64;
   var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
-  var cap=function(fs){ var L=Math.floor(H/(LH*fs)); if(L>MSL)L=MSL; if(L<1)L=1; return L; };
-  var need=0; for(i=0;i<items.length;i++){ if(items[i].k==='w') need++; }
-  var hi=Math.min(150, H/LH), lo=6, best=null; if(maxFs&&maxFs<hi) hi=maxFs;
-  if(need>=45) hi=Math.min(hi, H/(LH*MSL));
-  for(i=0;i<30;i++){
-    var mid=(lo+hi)/2, L=cap(mid);
-    var r=msBreak(items,mid,W,L,strict);
-    if(r){best={fs:mid,L:L,lines:r};lo=mid;} else hi=mid;
-  }
-  if(!best){ var r2=msBreak(items,8,W,MSL,strict); best={fs:8,L:MSL,lines:r2}; }
-  if(!best.lines){ var r3=msBreak(items,6,W,MSL); best={fs:6,L:MSL,lines:r3}; }
-  return {fs:best.fs, L:best.L, lines:best.lines, items:items, W:W, H:H, lh:H/best.L};
+  var fs=Math.max(18,Math.min(54,px||S.fs||30));
+  var L=msNeedL(items,fs,W)+(bump||0), r=null, k;
+  for(k=0;k<4&&!r;k++){ r=msBreak(items,fs,W,L+k,strict); if(r&&k) L=L+k; }
+  if(!r){ L=msNeedL(items,fs,W)+4; r=msBreak(items,fs,W,L,false); }
+  if(!r) return null;
+  var lh=LH*fs, fits=(L*lh<=H);
+  if(fits) lh=H/L;
+  return {fs:fs,L:L,lines:r,items:items,W:W,H:H,lh:lh,scroll:!fits};
 }
-function msPaint(p,maxFs){
+function msPaint(p){
   var box=document.getElementById('mslines'); if(!box) return null;
   box.innerHTML='';
-  var f=msFit(p,maxFs); if(!f||!f.lines) return null;
+  var f=msFit(p,S.fs,msBump); if(!f||!f.lines) return null;
   var frag=document.createDocumentFragment(), out=[];
   for(var li=0;li<f.lines.length;li++){
     var a=f.lines[li][0], b=f.lines[li][1];
@@ -950,9 +960,8 @@ function msPaint(p,maxFs){
   for(var __i=0;__i<__ls.length;__i++){ var __e=__ls[__i].querySelector('.lnin'); if(!__e) continue;
     var __av=__ls[__i].clientWidth, __w=__e.getBoundingClientRect().width;
     if(__av>0 && __w>__av+0.5) __ov++; }
-  var __vo=(box.scrollHeight-box.clientHeight)>1;
-  if((__ov>0||__vo) && !(msPaint.__t>3)){ msPaint.__t=(msPaint.__t||0)+1; var __r=msPaint(p, f.fs*0.93); msPaint.__t=0; return __r; }
-  msPaint.__t=0;
+  if(__ov>0 && msBump<3){ msBump++; var __r=msPaint(p); msBump=0; return __r; }
+  msBump=0;
   msScale=maxS; msFS=f.fs;
   var nb=document.getElementById('msnb'), ti=document.getElementById('mstitle');
   if(nb) nb.textContent=AD(p);
