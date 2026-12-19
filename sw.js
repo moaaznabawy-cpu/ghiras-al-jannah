@@ -1,4 +1,4 @@
-const C='ghiras-v29';
+const C='ghiras-v30';
 const AC='ghiras-audio-v2';
 const DC='ghiras-data-8bda348c';
 const F=['./','index.html','hifz-review.js','hifz-board.js','hifz-backup.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
