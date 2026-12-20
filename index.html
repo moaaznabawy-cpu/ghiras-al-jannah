@@ -94,6 +94,10 @@ a.dl{color:var(--gold)}
 #ms .msnb{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-family:system-ui,sans-serif;font-size:12px;color:#9a8a6a;background:#fffdf7;padding:0 8px;z-index:2}
 #ms .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,20,20,.82);color:#fff;font-family:system-ui,sans-serif;font-size:14px;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #ms .hint.on{opacity:1}
+#ms .pgin:not(.big){justify-content:center}
+#ms .pgbox.scrolls:after{content:'';position:absolute;left:1px;right:1px;bottom:1px;height:34px;border-radius:0 0 9px 9px;background:linear-gradient(rgba(255,253,247,0),#fffdf7);pointer-events:none}
+#ms.night .pgbox.scrolls:after{background:linear-gradient(rgba(26,31,38,0),#1a1f26)}
+.btn2.sm.xs{padding:3px 9px;font-size:12px}
 </style><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body><div id="app"></div><script>/* Quran text, page map and tafsir load from data/*.json on demand (see boot). */
 var PERSIST=null;
 function askPersist(){try{if(!(navigator.storage&&navigator.storage.persist)){PERSIST=false;return Promise.resolve(false)}return navigator.storage.persisted().catch(function(){return false}).then(function(ok){return ok?true:navigator.storage.persist()}).then(function(ok){PERSIST=!!ok;return PERSIST}).catch(function(){PERSIST=false;return false})}catch(e){PERSIST=false;return Promise.resolve(false)}}
@@ -658,6 +662,7 @@ function drawer(){
    ${R('dua','الدعاء والرجاء',ico.dua)}
    <div class="drsep"></div>
    <div class="drrow" data-a="msjump"><span class="dri">↧</span><span>الانتقال إلى سورة</span></div>
+   ${tab==='q'?`<div class="drrow" style="gap:8px"><span class="dri">أ</span><span>حجم خط المصحف</span><span class="row" style="gap:4px;margin-inline-start:auto"><button class="btn2 sm xs" dir="ltr" data-a="msz" data-v="-1" aria-label="تصغير خط المصحف">A−</button><button class="btn2 sm xs" dir="ltr" data-a="msz" data-v="1" aria-label="تكبير خط المصحف">A+</button></span></div>`:''}
    <div class="drrow" data-a="search"><span class="dri">⌕</span><span>بحث في القرآن</span></div>
    <div class="drrow" data-a="hijri"><span class="dri">☾</span><span>التاريخ الهجري</span></div>
    <div class="drsep"></div>
@@ -730,6 +735,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  case 'adhplay':{try{let a=document.getElementById('adhanA');if(!a){a=new Audio('adhan.mp3');a.id='adhanA';document.body.appendChild(a)}a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>toast('المتصفح منع التشغيل، دوس تاني'))}catch(e){toast('الصوت مش متاح')}return}case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'msfs':S.msfs=v;save();if(document.getElementById('ms'))msPaint(page);break;
+ case 'msz':{var _o=['s','m','l'],_i=_o.indexOf(S.msfs);if(_i<0)_i=1;_i=Math.max(0,Math.min(2,_i+ +v));S.msfs=_o[_i];save();toast('حجم خط المصحف: '+({s:'صغير',m:'وسط',l:'كبير'}[S.msfs]));if(document.getElementById('ms'))msPaint(page);break}
  case 'wpd':S.wpd=Math.max(1,Math.min(20,S.wpd+ +v));save();break;
  case 'trk':S.track[v]=S.track[v]?0:1;save();break;
  case 'persist':{askPersist().then(function(ok){toast(ok?'التخزين الدائم اتفعّل':'المتصفح رفض التخزين الدائم');render()});return}
@@ -862,30 +868,35 @@ function msFit(p){
   var cs=getComputedStyle(box);
   var W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1;
   var H=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
-  var items=msItems(p), LH=({s:1.78,m:1.52,l:1.30}[S.msfs]||1.52), i;
+  var items=msItems(p), i;
   var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
-  var cap=function(fs){ var L=Math.floor(H/(LH*fs)); if(L>MSL)L=MSL; if(L<1)L=1; return L; };
-  var hi=Math.min(150, H/LH), lo=6, best=null;
-  for(i=0;i<30;i++){
-    var mid=(lo+hi)/2, L=cap(mid);
-    var r=msBreak(items,mid,W,L,strict);
-    if(r){best={fs:mid,L:L,lines:r};lo=mid;} else hi=mid;
+  /* الحجم ثابت في كل الصفحات: تلات أحجام بس، والوسط هو اللي بيدخل ١٥ سطر في ارتفاع الصفحة.
+     الصفحة الطويلة بتنزل بسحب رأسي، والخط ما بيصغرش لوحده. */
+  var base=Math.max(16,Math.min(28,(H/(MSL*1.52))*0.78));
+  var FSZ={s:Math.round(base*0.85),m:Math.round(base),l:Math.round(base*1.3)};
+  var fs=FSZ[S.msfs]||FSZ.m, LH=1.52, sp=msSpace(fs);
+  var need=1, acc=0;
+  for(i=0;i<items.length;i++){
+    var it=items[i];
+    if(it.k!=='w'){ need++; acc=0; continue; }
+    var t=it.t, k=t.indexOf('\u06DD');
+    var w=(k<0? msW(t,fs) : msW(t.slice(0,k),fs)+msMark(fs));
+    if(acc>0 && acc+sp+w>W){ need++; acc=w; } else acc+=(acc>0?sp:0)+w;
   }
-  if(!best){ var r2=msBreak(items,8,W,MSL,strict); best={fs:8,L:MSL,lines:r2}; }
-  if(!best.lines){ var r3=msBreak(items,6,W,MSL); best={fs:6,L:MSL,lines:r3}; }
-  // «كبير»: لو الصفحة طويلة والخط هينزل تحت حد مقروء، بنثبّت الحد ونسمح بسكرول رأسي.
-  if(S.msfs==='l' && best.fs<26){
-    var fs0=26, L0=Math.max(1, Math.floor(H/(LH*fs0))), r0=null;
-    while(!r0 && L0<90){ r0=msBreak(items,fs0,W,L0,strict); if(!r0) L0+=2; }
-    if(r0) return {fs:fs0, L:L0, lines:r0, items:items, W:W, H:H, lh:LH*fs0, scroll:true};
-  }
-  return {fs:best.fs, L:best.L, lines:best.lines, items:items, W:W, H:H, lh:H/best.L};
+  var L=Math.max(1,Math.min(need,200)), lines=null;
+  while(!lines && L<=200){ lines=msBreak(items,fs,W,L,strict); if(!lines) L++; }
+  if(!lines){ L=200; lines=msBreak(items,fs,W,L); }
+  if(!lines) return null;
+  var scroll=L*LH*fs>H+1;
+  var lh=scroll? LH*fs : Math.max(LH*fs, Math.min(H/L, 3.0*fs));
+  return {fs:fs, L:L, lines:lines, items:items, W:W, H:H, lh:lh, scroll:scroll};
 }
 function msPaint(p){
   var box=document.getElementById('mslines'); if(!box) return null;
   box.innerHTML='';
   var f=msFit(p); if(!f||!f.lines) return null;
   if(f.scroll){ box.classList.add('big'); box.scrollTop=0; } else { box.classList.remove('big'); }
+  if(box.parentElement) box.parentElement.classList.toggle('scrolls',!!f.scroll);
   var keyboardAyahs=Object.create(null), frag=document.createDocumentFragment(), out=[];
   for(var li=0;li<f.lines.length;li++){
     var a=f.lines[li][0], b=f.lines[li][1];
@@ -933,7 +944,7 @@ function msPaint(p){
   msScale=maxS; msFS=f.fs;
   var nb=document.getElementById('msnb'), ti=document.getElementById('mstitle');
   if(nb) nb.textContent=AD(p);
-  if(ti) ti.textContent='سورة '+NS[(pidx()[p][0][0])-1]+' · صفحة '+AD(p);
+  if(ti) ti.textContent=NS[(pidx()[p][0][0])-1]+' · صفحة '+AD(p);
   return {fs:f.fs,maxScale:maxS,lines:out.length};
 }
 function msMount(){ if(document.getElementById('ms')) { msGo(msPage,true); msBind(); } }
