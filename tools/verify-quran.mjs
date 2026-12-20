@@ -10,11 +10,17 @@
  * every surah's text and tafsir, against tools/quran-baseline.json. Any silent
  * edit to the text, an added or dropped ayah, or a shifted surah fails.
  *
- * --online: also downloads the reference Quran text (Tanzil Uthmani, served by
- * Al Quran Cloud) and the tafsir (Al-Muyassar) and compares ayah by ayah. Every
- * ayah must match the source exactly. The only normalisation is removing the
- * basmalah that the source prepends to the first ayah of every surah after the
- * first, and the byte-order mark it carries on 1:1.
+ * --online: also compares the Quran text ayah by ayah with the reference text in
+ * tools/kfgqpc-hafs-v30.json — the text extracted from the King Fahd Complex's own
+ * package (KFGQPC Hafs V3.0), not from Tanzil — and downloads the tafsir
+ * (Al-Muyassar, Al Quran Cloud) to compare it entry by entry. Every ayah must match
+ * the reference exactly; there is no normalisation, because the app's text is the
+ * reference text.
+ *
+ * It also checks that the mushaf font the app ships is byte-identical to the font
+ * inside the King Fahd package (sha256 in tools/quran-baseline.json): the Complex's
+ * font licence allows use, copy and distribution but forbids modification, so a
+ * subsetted or converted font must fail this check.
  *
  * It also checks the stamping: the data files named in index.html must exist,
  * and the data cache name in sw.js must carry the same version, so a corrected
@@ -109,59 +115,45 @@ async function fetchEdition(edition, attempt = 1) {
   throw new Error(`${edition}: ${body.message || `HTTP ${response.status}`}`);
 }
 
-/** Letters only: drops every Quranic mark, the tatweel and the byte-order mark, and folds the alef forms. */
-function skeleton(text) {
-  return text
-    .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\u08F0-\u08FF\uFEFF]/g, '')
-    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** The King Fahd reference text, extracted from the Complex's own package. */
+function readReference() {
+  const path = join(ROOT, 'tools', 'kfgqpc-hafs-v30.json');
+  if (!existsSync(path)) throw new Error('tools/kfgqpc-hafs-v30.json is missing');
+  return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-/**
- * The source prepends the basmalah to ayah 1 of every surah after the first,
- * and spells it with a shadda on the ba in two places. Match it on the letter
- * skeleton and cut exactly that many letters off the original string, so the
- * ayah text itself is what gets compared, marks and all.
- */
-function stripLeadingBasmalah(text, basmalahSkeleton) {
-  const clean = text.replace(/^\uFEFF/, '');
-  if (!basmalahSkeleton || !skeleton(clean).startsWith(basmalahSkeleton)) return clean;
-  const basmalahLetters = basmalahSkeleton.replace(/\s+/g, '').length;
-  let letters = 0;
-  let index = 0;
-  while (index < clean.length && letters < basmalahLetters) {
-    if (skeleton(clean[index]) !== '') letters += 1;
-    index += 1;
-  }
-  while (index < clean.length && /[\u064B-\u0652\u0670\u0640\u06D6-\u06ED\s]/.test(clean[index])) index += 1;
-  return clean.slice(index);
+/** The shipped mushaf font must be byte-identical to the one in the Complex's package. */
+function checkFont() {
+  const rel = 'fonts/KFGQPC Hafs V30.ttf';
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) { fail(`${rel} is missing`); return; }
+  const hash = sha256(readFileSync(path));
+  const expected = BASELINE.fontSha256;
+  if (!expected) fail('baseline has no fontSha256');
+  else if (hash !== expected) fail(`${rel}: sha256 ${hash.slice(0, 12)} differs from the published ${expected.slice(0, 12)} — the font must ship unmodified`);
+  else console.log(`Font: ${rel} is byte-identical to the King Fahd package`);
 }
 
 async function checkAgainstSource(D) {
-  const basmalahSkeleton = skeleton(D.aya[0][0]);
-  const reference = await fetchEdition('quran-uthmani');
-  if (reference.length !== BASELINE.surahCount) fail(`reference has ${reference.length} surahs, expected ${BASELINE.surahCount}`);
+  const reference = readReference();
+  const refAya = reference.aya || [];
+  if (refAya.length !== BASELINE.surahCount) fail(`reference has ${refAya.length} surahs, expected ${BASELINE.surahCount}`);
 
   let matched = 0;
   let total = 0;
   D.aya.forEach((appSurah, i) => {
-    const refSurah = reference[i] || [];
+    const refSurah = refAya[i] || [];
     if (refSurah.length !== appSurah.length) {
-      fail(`surah ${i + 1}: source has ${refSurah.length} ayahs, app has ${appSurah.length}`);
+      fail(`surah ${i + 1}: reference has ${refSurah.length} ayahs, app has ${appSurah.length}`);
       return;
     }
     appSurah.forEach((text, index) => {
       total += 1;
-      const ref = index === 0 && i > 0 ? stripLeadingBasmalah(refSurah[0], basmalahSkeleton) : refSurah[index].replace(/^\uFEFF/, '');
-      if (text === ref) {
-        matched += 1;
-        return;
-      }
-      fail(`surah ${i + 1} ayah ${index + 1} differs from the source\n    app: ${text}\n    ref: ${ref}`);
+      if (text === refSurah[index]) { matched += 1; return; }
+      fail(`surah ${i + 1} ayah ${index + 1} differs from the King Fahd reference\n    app: ${text}\n    ref: ${refSurah[index]}`);
     });
   });
-  console.log(`Quran text against the source: ${matched}/${total} ayahs match exactly`);
+  console.log(`Quran text against the King Fahd reference: ${matched}/${total} ayahs match exactly`);
 
   const tafsir = await fetchEdition('ar.muyassar');
   if (tafsir.length !== BASELINE.surahCount) fail(`tafsir source has ${tafsir.length} surahs, expected ${BASELINE.surahCount}`);
@@ -186,6 +178,7 @@ const version = stampedVersion();
 const D = readData(version);
 checkStamping(version);
 checkStructure(D);
+checkFont();
 if (ONLINE) {
   console.log('Checking against the live source (this takes a few minutes)...');
   await checkAgainstSource(D);
