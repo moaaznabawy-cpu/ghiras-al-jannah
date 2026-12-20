@@ -985,7 +985,7 @@ function msBind(){
     if(lpFired) return;
     if(tapAyah&&!moved) return;
     if(!document.getElementById('ms')) return;
-    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){ if(dx<0) msGo(msPage+1); else msGo(msPage-1); return; }
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){ if(dx>0) msGo(msPage+1); else msGo(msPage-1); return; }
     if(moved||Date.now()-t0>900) return;
     var W=innerWidth, x=t.clientX;
     if(x<W*0.38) msGo(msPage+1);
