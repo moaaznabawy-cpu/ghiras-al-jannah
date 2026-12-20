@@ -81,7 +81,8 @@ a.dl{color:var(--gold)}
 #ms .msfoot{flex:0 0 auto;font-family:system-ui,sans-serif}
 #ms .pgbox{flex:1 1 auto;position:relative;margin:0 6px 4px;border:1px solid #d9c9a3;border-radius:10px;background:#fffdf7;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 #ms.night .pgbox{background:#1a1f26;border-color:#2b333d}
-#ms .pgin{flex:1 1 auto;margin:4px 4px 16px;border:1px solid #e6d9bb;border-radius:7px;display:flex;flex-direction:column;padding:2px 8px;overflow:hidden;min-height:0}
+#ms.night .lnb{color:#e8e2d2}
+#ms .pgin{flex:1 1 auto;margin:4px 4px 16px;border:1px solid #e6d9bb;border-radius:7px;display:flex;flex-direction:column;padding:9px 8px;overflow:hidden;min-height:0}
 #ms.night .pgin{border-color:#242c35}
 #ms .ln{flex:0 0 auto;display:flex;align-items:center;overflow:hidden;width:100%}
 #ms .msayah{cursor:pointer;-webkit-tap-highlight-color:rgba(166,124,46,.18)}
@@ -90,12 +91,12 @@ a.dl{color:var(--gold)}
 #ms .pgin.big .ln{overflow:visible}
 #ms .lnin{white-space:nowrap;transform-origin:100% 50%;display:inline-block}
 #ms .aynum{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.55em;border:1px solid #b08a3e;border-radius:50%;font-size:.62em;line-height:1;font-family:system-ui,sans-serif;margin:0 .3em 0 .2em;vertical-align:-.16em}#ms #mstitle{font-family:"Noto Naskh Arabic","Scheherazade New",serif;font-size:15px}
-#ms .lnh{width:100%;text-align:center;font-family:"Noto Naskh Arabic","Scheherazade New",serif;font-size:14px;color:#8a6d3b}
-#ms .lnb{width:100%;text-align:center}
+#ms .lnh{width:100%;display:flex;align-items:center;justify-content:center;font-family:KQ,"Noto Naskh Arabic","Scheherazade New",serif;color:#7a5f2e}#ms .lnh .bnd{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 4px;border-top:1.5px solid #b08a3e;border-bottom:1.5px solid #b08a3e;background:linear-gradient(180deg,#fbf4e2,#f3e7ca 52%,#fbf4e2);box-shadow:inset 0 0 0 1px rgba(176,138,62,.30);border-radius:3px}#ms .lnh .orn{flex:1 1 auto;height:9px;min-width:10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='9' viewBox='0 0 18 9'%3E%3Cg fill='none' stroke='%23b08a3e' stroke-width='.9'%3E%3Cpath d='M0 4.5h3.2M14.8 4.5H18'/%3E%3Cpath d='M9 .9 12.6 4.5 9 8.1 5.4 4.5z'/%3E%3C/g%3E%3Ccircle cx='9' cy='4.5' r='1' fill='%23b08a3e'/%3E%3C/svg%3E");background-repeat:repeat-x;background-position:center;opacity:.95}#ms .lnh .orn.r{transform:scaleX(-1)}#ms .lnh .nm{padding:0 8px;white-space:nowrap;line-height:1;letter-spacing:0}#ms.night .lnh .bnd{background:linear-gradient(180deg,#1d232b,#242c36 52%,#1d232b);border-color:#6f5a2f;box-shadow:inset 0 0 0 1px rgba(176,138,62,.22)}#ms.night .lnh{color:#c8b184}
+#ms .lnb{width:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:KQ,"Noto Naskh Arabic","Scheherazade New",serif;color:#1b1b1b;line-height:1}
 #ms .msnb{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-family:system-ui,sans-serif;font-size:12px;color:#9a8a6a;background:#fffdf7;padding:0 8px;z-index:2}
 #ms .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,20,20,.82);color:#fff;font-family:system-ui,sans-serif;font-size:14px;padding:10px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #ms .hint.on{opacity:1}
-#ms .pgin:not(.big){justify-content:center}
+#ms .pgin:not(.big){justify-content:space-between}
 #ms .pgbox.scrolls:after{content:'';position:absolute;left:1px;right:1px;bottom:1px;height:34px;border-radius:0 0 9px 9px;background:linear-gradient(rgba(255,253,247,0),#fffdf7);pointer-events:none}
 #ms.night .pgbox.scrolls:after{background:linear-gradient(rgba(26,31,38,0),#1a1f26)}
 .btn2.sm.xs{padding:3px 9px;font-size:12px}
@@ -869,7 +870,7 @@ function msBreak(items,px,W,L,strict){
    القاعدة: كل صفحة تملأ الشاشة بلا سكرول رأسي وبلا فيض أفقي.
    بنحسب أكبر حجم يدخل الصفحة (١٥px أرضية و٣٠px سقف)، ومقاس المستخدم
    (صغير/وسط/كبير) نسبة من سعة الصفحة فوق الأرضية، مش رقم ثابت. */
-var MS_LH=1.52, MS_FLOOR=15, MS_CEIL=30;
+var MS_LH=1.52, MS_FLOOR=15, MS_CEIL=36;
 function msNeedLines(items,fs,W){
   var sp=msSpace(fs), need=1, acc=0;
   for(var i=0;i<items.length;i++){
@@ -927,10 +928,15 @@ function msFit(p){
     if(r2){ res=r2; useFs=use; }
     scroll=res.L*MS_LH*useFs>H+0.5;
   }
-  var lh=Math.max(MS_LH*useFs, Math.min(H/res.L, MS_LH*useFs*1.5));
+  var lhNat=MS_LH*useFs;
+  var bands=0;
+  for(var bi=0;bi<res.lines.length;bi++){var ln0=res.lines[bi]; if(ln0&&ln0[1]-ln0[0]===1&&items[ln0[0]]&&items[ln0[0]].k==='h')bands++;}
+  var bandExtra=Math.round(lhNat*0.45);
+  var availH=Math.max(lhNat*res.L, H-bands*bandExtra-5);
+  var lh=Math.max(lhNat, Math.min(availH/res.L, lhNat*1.62));
   box.dataset.msfs=String(useFs); box.dataset.mscap=String(cap);
   if(floor) box.dataset.msfloor=String(p); else box.removeAttribute('data-msfloor');
-  return {fs:useFs, L:res.L, lines:res.lines, items:items, W:W, H:H, lh:lh, scroll:scroll, floor:floor, cap:cap};
+  return {fs:useFs, L:res.L, lines:res.lines, items:items, W:W, H:H, lh:lh, bandExtra:bandExtra, scroll:scroll, floor:floor, cap:cap};
 }
 function msPaint(p){
   var box=document.getElementById('mslines'); if(!box) return null;
@@ -945,9 +951,18 @@ function msPaint(p){
     var seg=f.items.slice(a,b);
     if(seg.length===1&&(seg[0].k==='h'||seg[0].k==='b')){
       var sp2=document.createElement('div');
-      sp2.className=seg[0].k==='h'?'lnh':'lnb';
-      sp2.style.fontSize=(seg[0].k==='h'? Math.max(11,Math.min(16,f.fs*0.42)) : f.fs*0.78)+'px';
-      sp2.textContent=seg[0].t; d.appendChild(sp2); out.push({nat:0,sc:1});
+      if(seg[0].k==='h'){
+        sp2.className='lnh';
+        sp2.innerHTML='<span class="bnd"><i class="orn l"></i><span class="nm"></span><i class="orn r"></i></span>';
+        var nm=sp2.querySelector('.nm'); nm.textContent=seg[0].t;
+        nm.style.fontSize=Math.max(13,Math.min(22,f.fs*0.52))+'px';
+        d.style.height=(f.lh+(f.bandExtra||0))+'px';
+      } else {
+        sp2.className='lnb';
+        sp2.style.fontSize=(f.fs*0.95)+'px';
+        sp2.textContent=seg[0].t;
+      }
+      d.appendChild(sp2); out.push({nat:0,sc:1});
     } else {
       var inner=document.createElement('div'); inner.className='lnin';
       inner.style.fontSize=f.fs+'px';
@@ -973,6 +988,17 @@ function msPaint(p){
     frag.appendChild(d);
   }
   box.appendChild(frag);
+  /* الصفحة لازم تملأ الشاشة من غير سكرول: لو التوزيع عدّى بارتفاعه، نقصّ سطور الصفحة لحد ما يدخل */
+  if(!f.scroll){
+    var g=0;
+    while(box.scrollHeight>box.clientHeight && g++<12){
+      var over=box.scrollHeight-box.clientHeight, dec=over/f.L+0.5;
+      for(var i2=0;i2<box.children.length;i2++){
+        var el3=box.children[i2], h0=parseFloat(el3.style.height)||f.lh;
+        el3.style.height=Math.max(f.fs*0.95, h0-dec)+'px';
+      }
+    }
+  }
   var W=f.W, maxS=1;
   for(var q=0;q<out.length;q++){
     var o=out[q]; if(!o.el) continue;
@@ -1039,11 +1065,11 @@ function msBind(){
     if(lpFired) return;
     if(tapAyah&&!moved) return;
     if(!document.getElementById('ms')) return;
-    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){ if(dx>0) msGo(msPage+1); else msGo(msPage-1); return; }
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){ if(dx<0) msGo(msPage+1); else msGo(msPage-1); return; }
     if(moved||Date.now()-t0>900) return;
     var W=innerWidth, x=t.clientX;
-    if(x<W*0.38) msGo(msPage+1);
-    else if(x>W*0.62) msGo(msPage-1);
+    if(x>W*0.62) msGo(msPage+1);
+    else if(x<W*0.38) msGo(msPage-1);
     else msToggleTools();
   }
   document.addEventListener('keydown',function(e){if(msModalOpen()||!['Enter',' '].includes(e.key))return;var ay=e.target.closest&&e.target.closest('.msayah[role="button"]');if(ay){e.preventDefault();ay.click()}});
