@@ -865,33 +865,72 @@ function msBreak(items,px,W,L,strict){
   for(var k2=L;k2>=1;k2--){ var b2=prev[k2][e2]; if(b2<0) return null; lines.unshift([b2,e2]); e2=b2; }
   return lines;
 }
-function msFit(p){
-  var box=document.getElementById('mslines'); if(!box) return null;
-  var cs=getComputedStyle(box);
-  var W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1;
-  var H=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
-  var items=msItems(p), i;
-  var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
-  /* الحجم ثابت في كل الصفحات: تلات أحجام بس، والوسط هو اللي بيدخل ١٥ سطر في ارتفاع الصفحة.
-     الصفحة الطويلة بتنزل بسحب رأسي، والخط ما بيصغرش لوحده. */
-  var base=Math.max(16,Math.min(28,(H/(MSL*1.52))*0.78));
-  var FSZ={s:Math.round(base*0.85),m:Math.round(base),l:Math.round(base*1.3)};
-  var fs=FSZ[S.msfs]||FSZ.m, LH=1.52, sp=msSpace(fs);
-  var need=1, acc=0;
-  for(i=0;i<items.length;i++){
+/* ===== مقاس صفحة المصحف: يتظبّط لكل صفحة لوحدها =====
+   القاعدة: كل صفحة تملأ الشاشة بلا سكرول رأسي وبلا فيض أفقي.
+   بنحسب أكبر حجم يدخل الصفحة (١٥px أرضية و٣٠px سقف)، ومقاس المستخدم
+   (صغير/وسط/كبير) نسبة من سعة الصفحة فوق الأرضية، مش رقم ثابت. */
+var MS_LH=1.52, MS_FLOOR=15, MS_CEIL=30;
+function msNeedLines(items,fs,W){
+  var sp=msSpace(fs), need=1, acc=0;
+  for(var i=0;i<items.length;i++){
     var it=items[i];
     if(it.k!=='w'){ need++; acc=0; continue; }
     var t=it.t, k=t.indexOf('\u06DD');
     var w=(k<0? msW(t,fs) : msW(t.slice(0,k),fs)+msMark(fs));
     if(acc>0 && acc+sp+w>W){ need++; acc=w; } else acc+=(acc>0?sp:0)+w;
   }
-  var L=Math.max(1,Math.min(need,200)), lines=null;
-  while(!lines && L<=200){ lines=msBreak(items,fs,W,L,strict); if(!lines) L++; }
-  if(!lines){ L=200; lines=msBreak(items,fs,W,L); }
+  return need;
+}
+function msFitAt(items,fs,W,H,strict){
+  var L=Math.max(1,Math.min(msNeedLines(items,fs,W),200)), lines=null, guard=0;
+  while(!lines && L<=200 && guard++<80){ lines=msBreak(items,fs,W,L,strict); if(!lines) L++; }
   if(!lines) return null;
-  var scroll=L*LH*fs>H+1;
-  var lh=scroll? LH*fs : Math.max(LH*fs, Math.min(H/L, 3.0*fs));
-  return {fs:fs, L:L, lines:lines, items:items, W:W, H:H, lh:lh, scroll:scroll};
+  if(L*MS_LH*fs>H+0.5) return null;
+  return {L:L, lines:lines};
+}
+function msFit(p){
+  var box=document.getElementById('mslines'); if(!box) return null;
+  var cs=getComputedStyle(box);
+  var W=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-1;
+  var H=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-1;
+  if(!(W>20)||!(H>20)) return null;
+  var items=msItems(p);
+  var ayahs=(pidx()[p]||[]).length, strict=ayahs<=8;
+  /* أكبر حجم يدخل الصفحة: بحث ثنائي على تقدير عدد السطور، وبعده تأكيد فعلي */
+  var lo=MS_FLOOR, hi=MS_CEIL, est=MS_FLOOR, b;
+  for(b=0;b<9;b++){
+    var mid=(lo+hi)/2;
+    if(msNeedLines(items,mid,W)*MS_LH*mid<=H){ est=mid; lo=mid; } else hi=mid;
+    if(hi-lo<0.05) break;
+  }
+  var cap=Math.round(est*10)/10, fit=null, floor=false, t;
+  for(t=0;t<10;t++){
+    fit=msFitAt(items,cap,W,H,strict);
+    if(fit) break;
+    cap=Math.round((cap-0.5)*10)/10;
+    if(cap<MS_FLOOR){ cap=MS_FLOOR; break; }
+  }
+  if(!fit){ floor=true; fit=msFitAt(items,MS_FLOOR,W,H,strict); }
+  /* مقاس المستخدم = نسبة من السعة فوق الأرضية */
+  var kk=({s:0.82,m:0.91,l:1.00})[S.msfs]; if(kk==null) kk=0.91;
+  var use=Math.round(cap*kk*10)/10;
+  if(use>cap) use=cap; if(use<MS_FLOOR) use=MS_FLOOR;
+  var res=fit, useFs=cap, scroll=false;
+  if(!res){ /* حتى الأرضية مش داخلة: نسمح بالسكرول ونعلّم الصفحة */
+    useFs=MS_FLOOR; floor=true;
+    var L=Math.max(1,Math.min(msNeedLines(items,useFs,W),200)), lines=null, g=0;
+    while(!lines && L<=200 && g++<80){ lines=msBreak(items,useFs,W,L,strict); if(!lines) L++; }
+    if(!lines) return null;
+    res={L:L, lines:lines}; scroll=true;
+  } else if(use<cap-0.05){
+    var r2=msFitAt(items,use,W,H,strict);
+    if(r2){ res=r2; useFs=use; }
+    scroll=res.L*MS_LH*useFs>H+0.5;
+  }
+  var lh=Math.max(MS_LH*useFs, Math.min(H/res.L, MS_LH*useFs*1.5));
+  box.dataset.msfs=String(useFs); box.dataset.mscap=String(cap);
+  if(floor) box.dataset.msfloor=String(p); else box.removeAttribute('data-msfloor');
+  return {fs:useFs, L:res.L, lines:res.lines, items:items, W:W, H:H, lh:lh, scroll:scroll, floor:floor, cap:cap};
 }
 function msPaint(p){
   var box=document.getElementById('mslines'); if(!box) return null;
