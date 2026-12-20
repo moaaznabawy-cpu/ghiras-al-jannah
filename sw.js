@@ -1,7 +1,7 @@
-const C='ghiras-v37';
+const C='ghiras-v38';
 const AC='ghiras-audio-v2';
 const DC='ghiras-data-8bda348c';
-const F=['./','index.html','hifz-review.js','hifz-board.js','hifz-backup.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
+const F=['./','index.html','fonts/ScheherazadeNew-Regular.ttf','hifz-review.js','hifz-board.js','hifz-backup.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async k=>{
  const updated=k.some(x=>/^ghiras-v\d+$/.test(x)&&x!==C);

@@ -72,7 +72,8 @@ a.dl{color:var(--gold)}
 .cell.c{outline:2px solid #2b4c8c}.night .cell.c{outline-color:#8fb0ee}
 
 /* ===== mushaf page (route D: own 15-line grid) ===== */
-#ms{position:fixed;inset:0;z-index:60;background:#f7f1e3;display:flex;flex-direction:column;font-family:"Noto Naskh Arabic","Scheherazade New","Times New Roman",serif;color:#1b1b1b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@font-face{font-family:QAF;src:url(fonts/ScheherazadeNew-Regular.ttf) format('truetype');font-display:swap}
+#ms{position:fixed;inset:0;z-index:60;background:#f7f1e3;display:flex;flex-direction:column;font-family:QAF,"Noto Naskh Arabic","Scheherazade New",serif;color:#1b1b1b;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #ms.night{background:#12161b;color:#e8e2d2}
 #ms .msbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px 2px;min-height:34px;font-size:12.5px;font-family:system-ui,sans-serif;color:#7a6a4f;background:transparent}
 #ms.night .msbar{color:#9aa2ad}
@@ -641,6 +642,7 @@ function aboutSheet(){const rows=[
  ['الأذان والتنبيهات','صوت الأذان Beautiful adhan.ogg — Adam-synagda، ويكيميديا كومنز، رخصة CC0 1.0 (ملكية عامة).<br>التنبيه بيشتغل والتطبيق مفتوح أو في الخلفية؛ ولما يكون مقفول مفيش تنبيه على الويب، وده محتاج نسخة أندرويد.'],
  ['الفحص الآلي','<code>node tools/verify-quran.mjs</code> يقارن عدد السور والآيات وبصمة كل سورة مع ملف أساس محفوظ، و<code>--online</code> يقارن مع المصدر الحيّ. أي تعديل في النص يُفشل الفحص.'],
  ['التراخيص والحدود','لنصوص القرآن والتفسير شروط استخدام خاصة بمصادرها، وترخيص التطبيق لها لم يُراجع بعد؛ لا يُنشر التطبيق للعامة قبل المراجعة.<br>النصوص والأرقام طوبقت على مصادرها ولم تُراجع من أهل العلم بعد.<br>هذه نسخة أولى لم تُجرّب على جهاز حقيقي.'],
+ ['الخطوط','خط المصحف: <b>Scheherazade New</b> (SIL Open Font License 1.1) — يُضمن مع الصفحة لضمان رسم النص العثماني كما هو على كل الأجهزة.<br>خط الواجهة والحديث: <b>Amiri</b> (SIL OFL 1.1) مدمج في الصفحة.'],
  ['الخصوصية','كل شيء على جهازك: لا حساب، ولا إعلانات، ولا تتبع، ولا إرسال بيانات لأي خدمة.']
 ];
 return `<div class="scrim" data-a="closesheet"></div><div class="sheet" style="max-height:85%"><div class="lab">عن التطبيق والمصادر</div>
@@ -805,7 +807,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const __h
 var msPage=Math.max(1,Math.min(604,parseInt((S&&S.qpage)||1,10)||1));
 var MSL=15, msTools=true, msScale=1, msFS=0;
 var _cv=document.createElement('canvas'), _cx=_cv.getContext('2d');
-function msFont(px){return px+'px "Noto Naskh Arabic","Scheherazade New","Times New Roman",serif'}
+function msFont(px){return px+'px QAF,"Noto Naskh Arabic","Scheherazade New",serif'}
 function msW(t,px){_cx.font=msFont(px);return _cx.measureText(t).width}
 function msSpace(px){return msW('\u00a0',px)}
 // the ayah number sits in its own drawn circle, not in the font's zero-width ornament
@@ -968,6 +970,8 @@ function msToggleTools(){
   setTimeout(function(){msPaint(msPage)},20);
 }
 var _msBound=false;
+/* الخط المضمّن بيوصل بعد أول رسم؛ نعيد حساب الصفحة لما يجهز */
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){try{if(document.getElementById('ms'))msPaint(msPage)}catch(e){}})}
 function msBind(){
   if(_msBound) return; _msBound=true;
   var sx=null, sy=null, moved=false, t0=0, lpTimer=null, lpFired=false, ayTarget=null;
