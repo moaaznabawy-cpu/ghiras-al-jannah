@@ -125,7 +125,11 @@ function open() {
   });
 
   loadCounts();
-  if (engine) renderReady(v); else renderNeedDownload(v);
+  if (engine) renderReady(v);
+  else modelsCached().then(ok => {
+    if (view !== v) return;
+    if (ok) autoInit(v); else renderNeedDownload(v);
+  });
 }
 
 function paintToggle(v) {
@@ -136,6 +140,47 @@ function paintToggle(v) {
 }
 
 /* ===== الحالات ===== */
+
+/* النموذج بيتخزن في كاش اسمه tilawa-models. لو الملفات التلاتة موجودة، مفيش تنزيل تاني:
+   بنشغّل على طول ونقول الحقيقة، بدل ما نقول «محتاج ينزّل» وهو مش محتاج. */
+async function modelsCached() {
+  try {
+    if (!("caches" in window)) return false;
+    const c = await caches.open("tilawa-models");
+    const keys = (await c.keys()).map(r => new URL(r.url).pathname.slice(1));
+    const has = s => keys.some(k => k.indexOf(s) === 0);
+    return has("tilawa-v3-lite") && has("reference/ref-v3.json") && has("tilawa-v5-word-microscope");
+  } catch (e) { return false; }
+}
+
+function renderChecking(v) {
+  v.body.innerHTML =
+    '<div style="font-size:14px;margin-bottom:8px">بيجهّز المحرك…</div>'
+    + '<div style="height:8px;background:#eee3cc;border-radius:6px;overflow:hidden"><i id="tsmbar" style="display:block;height:100%;width:8%;background:#0f5456"></i></div>'
+    + '<div style="font-size:13px;color:#7a6a4f;margin-top:8px" id="tsmmsg">الملفات محفوظة على الجهاز، مفيش تنزيل.</div>';
+  v.foot.textContent = "";
+}
+
+async function autoInit(v) {
+  renderChecking(v);
+  try {
+    await ensureEngine(p => {
+      if (view !== v) return;
+      const bar = v.el.querySelector("#tsmbar"), msg = v.el.querySelector("#tsmmsg");
+      if (bar) bar.style.width = Math.max(8, Math.round((p.fraction || 0) * 100)) + "%";
+      if (msg) msg.textContent = progressText(p);
+    });
+    if (view !== v) return;
+    renderReady(v);
+  } catch (e) {
+    if (view !== v) return;
+    const offline = (typeof navigator !== "undefined" && navigator.onLine === false);
+    renderError(v, offline
+      ? "الملفات على الجهاز، بس التشغيل لازم يتفتح مرة واحدة وهو على نت. وصّل الشبكة وجرّب تاني."
+      : "مش عارف أشغّل التسميع. جرّب تاني.");
+  }
+}
+
 function renderNeedDownload(v) {
   v.body.innerHTML =
     '<div style="font-size:14px;line-height:1.9;margin-bottom:8px">التسميع محتاج ينزّل ملفات الصوت مرة واحدة، حوالي <b>٤٨ ميجا</b>.</div>'
@@ -155,6 +200,7 @@ function renderDownloading(v) {
 
 function mb(n) { return Math.round(n / 1048576 * 10) / 10; }
 function progressText(p) {
+  if (p.fromCache) return "بيقرأ من الجهاز…";
   if (p.stage === "model") return "النموذج: " + mb(p.loaded) + " من " + mb(p.total) + " ميجا";
   if (p.stage === "reference") return "نص القرآن المرجعي: " + mb(p.loaded) + " من " + mb(p.total) + " ميجا";
   if (p.stage === "verifier") return "تدقيق النطق: " + mb(p.loaded) + " من " + mb(p.total) + " ميجا";
@@ -181,7 +227,8 @@ async function download(v) {
 
 function renderReady(v) {
   v.body.innerHTML =
-    '<div style="font-size:14px;line-height:1.9;margin-bottom:10px">كل حاجة جاهزة. اضغط وابدأ اقرأ، والميكروفون مش هيفتح غير بعد الضغط.</div>'
+    '<div style="font-size:14px;line-height:1.9;margin-bottom:6px">كل حاجة جاهزة. اضغط وابدأ اقرأ، والميكروفون مش هيفتح غير بعد الضغط.</div>'
+    + '<div style="font-size:13px;color:#7a6a4f;margin-bottom:10px">الملفات محفوظة على الجهاز، ومش هتتنزّل تاني.</div>'
     + '<div style="margin-bottom:10px"><button class="btn2 sm" id="tsmpr" type="button"></button></div>'
     + '<button class="btn" id="tsmgo" style="width:100%">ابدأ التسميع</button>';
   paintToggle(v);
