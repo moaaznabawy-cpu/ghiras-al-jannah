@@ -342,6 +342,11 @@ function prayerTab(){
   <div class="card" style="margin-top:8px"><div class="row sp"><span class="mut">المدينة</span>
    <select class="inp" data-a="pcity" style="max-width:200px"><optgroup label="مصر">${opt('eg')}</optgroup><optgroup label="السعودية">${opt('umq')}</optgroup></select></div>
    <div class="mut" style="margin-top:8px;font-size:13.5px;line-height:1.85">طريقة الحساب: ${mtext}، والعصر بمعامل ظل ١. محسوبة على الجهاز من إحداثيات المدينة.</div></div>
+  <div class="card" style="margin-top:8px">
+   <div class="lab">صوت الأذان</div>
+   <div class="mut" style="margin-top:2px">${adhanOn()?'بيشتغل دلوقتي':'٣:٠٦ — بيشتغل مع تنبيه الصلاة اللي زرارها «أذان»'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="adhplay">${adhanLabel()}</button></div>
+  </div>
   <div class="card" style="margin-top:8px">${rows}</div>
   ${st!=='granted'?`<div class="warn" style="margin-top:10px">الإشعارات محتاجة إذن من المتصفح. <button class="btn sm" data-a="ntfask" style="margin-inline-start:8px">شغّلها</button></div>`:''}
   <div class="warn">الأذان والإشعار والتطبيق مقفول بيشتغلوا في نسخة أندرويد. في المتصفح بيشتغلوا والصفحة مفتوحة بس.</div>
@@ -364,8 +369,8 @@ function prayerSheet(){
   <div class="lab" style="margin-top:14px">تنبيه الصلاة</div>
   ${nfUI()}
   <div class="lab" style="margin-top:14px">الأذان</div>
-  <div class="mut" style="line-height:1.8">صوت الأذان الافتراضي. التشغيل هنا للمعاينة بس؛ التنبيه بالأذان والتطبيق مقفول بيشتغل في نسخة أندرويد.</div>
-  <div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="adhplay">استمع للأذان</button></div>
+  <div class="mut" style="line-height:1.8">صوت الأذان بيشتغل لما يحين وقت صلاة زرارها «أذان» في تاب الصلاة والتطبيق مفتوح — مفيش تشغيل تلقائي غير كده. التشغيل هنا للمعاينة. التنبيه بالأذان والتطبيق مقفول بيشتغل في نسخة أندرويد.</div>
+  <div class="row" style="margin-top:8px"><button class="btn2 sm" data-a="adhplay">${adhanLabel()}</button></div>
   <div class="lab" style="margin-top:14px">القبلة</div>
   <div class="mut">${AD(qb)} درجة عن الشمال من ${c[1]}</div>
   <div style="position:relative;width:170px;height:170px;margin:10px auto 4px">
@@ -398,6 +403,16 @@ function refreshPrayerCard(){const el=document.getElementById('pcard');if(!el)re
  el.innerHTML=prayerCardInner();if(b)b.scrollTop=sc}
 setInterval(refreshPrayerCard,30000);
 /* ===== prayer alerts (in-app) ===== */
+/* ===== adhan audio (CC BY 3.0 — ejaz215, via Wikimedia Commons) ===== */
+function adhanEl(){let a=document.getElementById('adhanA');if(!a){a=new Audio('adhan.mp3');a.id='adhanA';a.preload='none';a.addEventListener('ended',adhanSync);a.addEventListener('pause',adhanSync);a.addEventListener('play',adhanSync);document.body.appendChild(a)}return a}
+function adhanOn(){const a=document.getElementById('adhanA');return !!(a&&!a.paused&&!a.ended)}
+function adhanLabel(){return adhanOn()?'إيقاف الأذان':'استمع للأذان'}
+function adhanSync(){const on=adhanOn();document.querySelectorAll('[data-a="adhplay"]').forEach(b=>{b.textContent=on?'إيقاف الأذان':'استمع للأذان';b.classList.toggle('btn',on);b.classList.toggle('btn2',!on)})}
+function adhanStop(){const a=document.getElementById('adhanA');if(a){try{a.pause();a.currentTime=0}catch(e){}}adhanSync()}
+function adhanPlay(){let a;try{a=adhanEl()}catch(e){toast('الصوت مش متاح');return}
+ try{a.currentTime=0}catch(e){}
+ const pr=a.play();
+ if(pr&&pr.then)pr.then(adhanSync).catch(()=>{adhanSync();toast('المتصفح منع التشغيل، دوس تاني')});else adhanSync()}
 function nfState(){return ('Notification' in window)?Notification.permission:'unsupported'}
 function nfUI(){
  const st=nfState();
@@ -416,12 +431,15 @@ function nfShow(title,body){
  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>{try{new Notification(title,o)}catch(e){}});return}}catch(e){}
  try{new Notification(title,o)}catch(e){}
 }
-function nfFire(k,n,h){const tag=today()+'|'+k;if(S.ntfLast===tag)return;S.ntfLast=tag;save();nfShow('حان وقت صلاة '+n,pstr(h)+' · '+cityOf(S.city)[1])}
+function nfFire(k,n,h,showNf){const tag=today()+'|'+k;if(S.ntfLast===tag)return;S.ntfLast=tag;save();
+ if(showNf)nfShow('حان وقت صلاة '+n,pstr(h)+' · '+cityOf(S.city)[1]);
+ if(((S.adn||{})[k]!==0))adhanPlay()}
 function nfTick(){
- if(nfState()!=='granted')return;
- const D=dayTimes(S.city),now=nowHours(D.tz);
- if(S.ntfOn)for(const [k,n,h] of D.list){if(!S.ntf[k])continue;const d=(now-h)*60;if(d>=0&&d<2.5)nfFire(k,n,h)}
- if(S.adhRemOn)for(const [g,h] of [['am',S.adhRemAm],['pm',S.adhRemPm]]){
+ const D=dayTimes(S.city),now=nowHours(D.tz),granted=(nfState()==='granted');
+ for(const [k,n,h] of D.list){const d=(now-h)*60;if(d<0||d>=2.5)continue;
+  const showNf=!!(granted&&S.ntfOn&&S.ntf[k]);
+  if(showNf||((S.adn||{})[k]!==0))nfFire(k,n,h,showNf)}
+ if(granted&&S.adhRemOn)for(const [g,h] of [['am',S.adhRemAm],['pm',S.adhRemPm]]){
   const d=(now-h)*60;
   if(d>=0&&d<2.5){const tag=today()+'|adh|'+g;if(S.adhLast!==tag){S.adhLast=tag;save();nfShow(g==='am'?'أذكار الصباح':'أذكار المساء','وقت الأذكار — افتح التطبيق')}}
  }
@@ -640,7 +658,7 @@ function aboutSheet(){const rows=[
  ['الأحاديث والأذكار','من <b>sunnah.com</b>، ومع كل ذكر أو حديث مصدره ورقم الحديث ودرجته عند توفرها.'],
  ['أوقات الصلاة والقبلة','تُحسب على الجهاز من إحداثيات المدينة، والطريقة الافتراضية لمصر هي الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥° والعشاء ١٧٫٥°، والعصر بمعامل ظل ١)، وللسعودية أم القرى. اختيار المدينة يدوي، والقبلة ببوصلة الجهاز.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: مواقيت القاهرة طوبقت على جدول دار الإفتاء المصرية — الفجر ٥:٠٨، الشروق ٦:٤١، الظهر ١١:٤٨، العصر ٢:٣٧، المغرب ٤:٥٦، العشاء ٦:١٨. أقصى فرق دقيقة واحدة (العشاء).'],
  ['التاريخ الهجري','تقويم أم القرى محسوب على الجهاز من المتصفح، مع إمكانية تعديل يوم بالزيادة أو النقص.<br>التحقق يوم ١١ ديسمبر ٢٠٢٦: ٢ رجب ١٤٤٨هـ، مطابق لتاريخ دار الإفتاء المصرية والهيئة المصرية العامة للمساحة.'],
- ['الأذان والتنبيهات','صوت الأذان Beautiful adhan.ogg — Adam-synagda، ويكيميديا كومنز، رخصة CC0 1.0 (ملكية عامة).<br>التنبيه بيشتغل والتطبيق مفتوح أو في الخلفية؛ ولما يكون مقفول مفيش تنبيه على الويب، وده محتاج نسخة أندرويد.'],
+ ['الأذان والتنبيهات','صوت الأذان: تسجيل <span dir="ltr" style="unicode-bidi:isolate">Islamic call to prayer from the prophet mosque</span> — ورخصته من الرافع ejaz215، محفوظ على ويكيميديا كومنز في الملف <span dir="ltr" style="unicode-bidi:isolate">33937 ejaz215 call-to-prayer-from-the-prophet-s-mo.ogg</span>.<br>الرخصة: CC BY 3.0 — <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">نص الترخيص</a> · <a href="https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg" target="_blank" rel="noopener">صفحة الملف والمصدر</a>.<br>التغيير الوحيد في الملف: تحويل الصيغة من Ogg Vorbis إلى MP3 عشان يشتغل على كل المتصفحات — الصوت نفسه ما اتعدلش.<br>التنبيه بيشتغل والتطبيق مفتوح أو في الخلفية؛ ولما يكون مقفول مفيش تنبيه على الويب، وده محتاج نسخة أندرويد.'],
  ['الفحص الآلي','<code>node tools/verify-quran.mjs</code> يقارن عدد السور والآيات وبصمة كل سورة مع ملف أساس محفوظ، و<code>--online</code> يقارن مع المصدر الحيّ. أي تعديل في النص يُفشل الفحص.'],
  ['التراخيص والحدود','لنصوص القرآن والتفسير شروط استخدام خاصة بمصادرها، وترخيص التطبيق لها لم يُراجع بعد؛ لا يُنشر التطبيق للعامة قبل المراجعة.<br>النصوص والأرقام طوبقت على مصادرها ولم تُراجع من أهل العلم بعد.<br>هذه نسخة أولى لم تُجرّب على جهاز حقيقي.'],
  ['الخطوط','خط المصحف والنص: <b>خط حفص V3.0</b> ونص مصحف المدينة النبوية من <b>مجمع الملك فهد لطباعة المصحف الشريف</b> (qurancomplex.gov.sa)، يُستخدمان كما هما بدون تعديل. النص غير معدَّل حرفًا ولا ضبطًا، والخط مضمَّن كملف كامل غير مجزَّأ.<br>خط الواجهة والحديث: <b>Amiri</b> (SIL OFL 1.1) مدمج في الصفحة.'],
@@ -735,7 +753,7 @@ document.addEventListener('click',e=>{if(window._msTapNav&&Date.now()-window._ms
  case 'tab':tab=v;sub=null;sheet=null;if(el.dataset.s==='rev'){}break;
  case 'drawer':drOpen=true;break;case 'closedrawer':drOpen=false;break;case 'settings':sheet='settings';break;case 'about':sheet='about';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'adnp':S.adn=S.adn||{};S.adn[v]=(S.adn[v]===0?1:0);save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;
  case 'settings':sheet='settings';break;case 'psheet':sheet='prayer';break;case 'ntfask':nfAsk();return;case 'dqc':dcat=v;break;case 'dfav':S.fav=S.fav||{};S.fav[v]=S.fav[v]?0:1;save();break;case 'dfavf':dfav=!dfav;break;case 'dcopy':{const all=[];DUAX.order.forEach(c=>(DUAX.cats[c]||[]).forEach(e=>all.push(e)));const e=all.filter(x=>x.id===v)[0];if(e&&navigator.clipboard){navigator.clipboard.writeText(e.text+' — '+e.src).then(()=>toast('اتنسخ')).catch(()=>toast('النسخ مش متاح'))}return}case 'ntfp':S.ntf[v]=S.ntf[v]?0:1;save();break;case 'adnp':S.adn=S.adn||{};S.adn[v]=(S.adn[v]===0?1:0);save();break;case 'ntftest':nfShow('تجربة تنبيه','التنبيهات شغالة على الجهاز ده');return;
- case 'adhplay':{try{let a=document.getElementById('adhanA');if(!a){a=new Audio('adhan.mp3');a.id='adhanA';document.body.appendChild(a)}a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>toast('المتصفح منع التشغيل، دوس تاني'))}catch(e){toast('الصوت مش متاح')}return}case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
+ case 'adhplay':{adhanOn()?adhanStop():adhanPlay();return}case 'compass':compassStart();return;case 'closesheet':sheet=null;sel=null;break;
  case 'theme':S.theme=v;save();break;case 'fs':S.fs=Math.max(20,Math.min(54,S.fs+ +v));save();break;
  case 'msfs':S.msfs=v;save();if(document.getElementById('ms'))msPaint(page);break;
  case 'msz':{var _o=['s','m','l'],_i=_o.indexOf(S.msfs);if(_i<0)_i=1;_i=Math.max(0,Math.min(2,_i+ +v));S.msfs=_o[_i];save();toast('حجم خط المصحف: '+({s:'صغير',m:'وسط',l:'كبير'}[S.msfs]));if(document.getElementById('ms'))msPaint(page);break}
