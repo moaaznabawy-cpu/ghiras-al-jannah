@@ -1,11 +1,12 @@
-const C='ghiras-v42';
+const C='ghiras-v43';
 const AC='ghiras-audio-v2';
 const DC='ghiras-data-2f8f6423';
-const F=['./','index.html','fonts/KFGQPC Hafs V30.ttf','hifz-review.js','hifz-board.js','hifz-backup.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
+const TMC='tilawa-models';   /* كاش محرك التسميع - التطبيق ما يمسحهوش */
+const F=['./','index.html','fonts/KFGQPC Hafs V30.ttf','hifz-review.js','hifz-board.js','hifz-backup.js','tasmee-ui.js','tasmee/tasmee.js','adhan.mp3','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async k=>{
  const updated=k.some(x=>/^ghiras-v\d+$/.test(x)&&x!==C);
- await Promise.all(k.filter(x=>x!==AC&&x!==DC&&x!==C).map(x=>caches.delete(x)));
+ await Promise.all(k.filter(x=>x!==AC&&x!==DC&&x!==C&&x!==TMC).map(x=>caches.delete(x)));
  if(updated){
   const c=await caches.open('ghiras-meta-v1');
   await c.put(new Request(new URL('update-pending',self.registration.scope)),new Response('1'));
@@ -33,6 +34,8 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
  if(url.hostname==='cdn.islamic.network'){
   e.respondWith(audioResponse(req).catch(()=>caches.match(audioKey(req),{ignoreSearch:true}).then(r=>r||Response.error())));
   return}
+ /* ملفات التسميع: المحرك بيدير كاشه بنفسه (tilawa-models) - السيرفس وركر مايتدخلش فيها خالص */
+ if(url.origin===location.origin&&url.pathname.indexOf('/tasmee/')>=0) return;
  if(url.origin===location.origin&&url.pathname.indexOf('/data/')>=0){
   e.respondWith(caches.open(DC).then(async c=>{const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;
    const res=await fetch(req);if(res&&res.ok)c.put(req,res.clone());return res}).catch(()=>caches.match(req)));
