@@ -225,9 +225,9 @@
   "4450b737966e8d34176867b075b9e5ccbf8c68f541263a38fea88f446251488b",
   "d9e455276af88e6733667f544705dcb4b3a6861d6db588da3335bcb47db36727",
   "1f225462ba7dfe2417775038738ce6f051ffab6e78cee2484434855717018b8d",
-  "408fb51f05eb57ff09d2d2df38cfd493dedd764b488ae1254abd2fd67d194b3b",
+  "e2f60e627650c48f8f83c548a51ad8a652d43299a0d4d7cd82a3c109c37fbb08",
   "06800c75c0e0f433a7fee75d11db92a92d786d3bca394d1b33b5c94a47e7cf34",
-  "d62f8834f33f1f8f2295c8cbe7a90ff36f730eef69cae120b2875a9a42ada513",
+  "1227225aa84d85600fd49e87247bf70552a60299cf8f6096ed8a7b73f5c7e573",
   "80ecf565b840b91be605cc4524956e44ab4fb1da66f9f846b7420810e9d2d52a",
   "7fcd94a3188c2d58025cc558f053a9f0cb65ad4b73fb30d90258e0f1fa7d3190",
   "955bffb57dfaade74bcdd2fc7656f7e9e64fcae6df0c6fc3b9f89bfdaa335f1f",
@@ -362,7 +362,7 @@
   "0a27b567acacf28692061ea9704f2e97ab96aeeace6e662f550bfef7d0e32f9c",
   "936cc13ba1d8745166a9330da599ef69f2b74cdb410f628fb9835eb75f415f96"
  ],
- "note": "No per-ayah exceptions: every ayah must match tools/kfgqpc-hafs-v30.json exactly. The tafsir keeps its Al-Muyassar source.",
+ "note": "No per-ayah exceptions: every ayah must match tools/kfgqpc-hafs-v30.json exactly. The tafsir keeps its Al-Muyassar source. استثناء موثق: البسملة كانت ملتصقة بأول آية في سورتي التين (95:1) والقدر (97:1) في ملف المجمع، وحذفت من نص الآية لان التطبيق يرسم البسملة سطرا مستقلا.",
  "fontSha256": "c9dd7e71a454565b13d89e5e6f2663a918acb0a20a23eea31eccb32a3aeec47a",
  "fontFile": "fonts/KFGQPC Hafs V30.ttf",
  "fontSource": "KFGQPC Hafs V30.ttf داخل hafs-3.0.zip الرسمية"
