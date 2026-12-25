@@ -7,7 +7,7 @@ const F=['./','index.html','fonts/KFGQPC Hafs V30.ttf','hifz-review.js','hifz-bo
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async k=>{
  const updated=k.some(x=>/^ghiras-v\d+$/.test(x)&&x!==C);
- await Promise.all(k.filter(x=>x!==AC&&x!==DC&&x!==C&&x!==TMC&&x!==ORC).map(x=>caches.delete(x)));
+ await Promise.all(k.filter(x=>/^ghiras-v\d+$/.test(x)&&x!==C).map(x=>caches.delete(x)));
  if(updated){
   const c=await caches.open('ghiras-meta-v1');
   await c.put(new Request(new URL('update-pending',self.registration.scope)),new Response('1'));
