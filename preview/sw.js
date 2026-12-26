@@ -1,17 +1,31 @@
-const C='ghiras-preview-v60';
-const F=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','notify.png','adhan.mp3','fonts/ScheherazadeNew-Regular.ttf','data/quran.8bda348c.json','data/tafsir.8bda348c.json','hifz-review.js','hifz-board.js','hifz-backup.js'];
-self.addEventListener('install',e=>e.waitUntil(
-  caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>null)))).then(()=>self.skipWaiting())
+/* ============================================================================
+   kill switch لسيرفس وركر المعاينة (/preview/sw.js)
+   ----------------------------------------------------------------------------
+   صفحة /preview اتشالت، والتطبيق بقى نسخة واحدة على الجذر. السيرفس وركر القديم
+   كان بيخزّن كاش اسمه ghiras-preview-v* وكان بيمسك التنقّل جوه /preview، فلو
+   سايبناه كان أي حد فاتح /preview هيفضل يشوف النسخة القديمة من الكاش للأبد.
+
+   الوركر ده بيعمل تلات حاجات وبس، وبعدين بيشيل نفسه:
+     1. بيمسح كل كاش اسمه ghiras-preview-* (كل الإصدارات، مش إصدار واحد).
+     2. بيلغي تسجيل نفسه (unregister) فمايبقاش فيه وركر على /preview خالص.
+     3. ما بيعملش أي تخزين ولا أي اعتراض لطلبات الشبكة.
+   كاشات التطبيق على الجذر (ghiras-v*, ghiras-audio-*, ghiras-data-*, tilawa-models,
+   ghiras-ort-*) ما بتتمسش هنا — الجذر هو اللي بيديرها.
+   ========================================================================== */
+const PREVIEW_PREFIX = 'ghiras-preview-';
+
+self.addEventListener('install', () => self.skipWaiting());
+
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys()
+    .then((keys) => Promise.all(
+      keys.filter((k) => k.startsWith(PREVIEW_PREFIX)).map((k) => caches.delete(k))
+    ))
+    .then(() => self.registration.unregister())
+    .then(() => self.clients.matchAll({ type: 'window' }))
+    .then((clients) => clients.forEach((c) => c.navigate(c.url).catch(() => null)))
+    .catch(() => null)
 ));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ghiras-preview-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  const nav=e.request.mode==='navigate';
-  e.respondWith(caches.open(C).then(c=>{
-    const key=nav?'index.html':e.request;
-    return c.match(key,{ignoreSearch:true}).then(r=>r||c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request).then(res=>{
-      if(res&&res.ok&&res.type==='basic'){const cp=res.clone();c.put(e.request,cp).catch(()=>{})}
-      return res;
-    }).catch(()=>nav?c.match('index.html'):null))
-  }))
-});
+
+/* مفيش اعتراض لطلبات: كل حاجة بتروح للشبكة زي أي صفحة عادية. */
+self.addEventListener('fetch', () => {});
